@@ -33,7 +33,7 @@ dev = [
 requires-dist = [
     { name = "livekit-agents", specifier = "~=1.9" },
     { name = "livekit-plugins-ai-coustics", specifier = "~=0.3" },
-    { name = "moss", specifier = ">=1.28" },
+    { name = "moss", specifier = ">=1.29" },
     { name = "python-dotenv" },
 ]
 
@@ -881,22 +881,22 @@ wheels = [
 
 [[package]]
 name = "idna"
-version = "3.21"
+version = "3.22"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/7b/f2/49de8a3ad60ecb57466235a74f9446cf644604ae187b9d8bde736ba95a62/idna-3.21.tar.gz", hash = "sha256:13c8b14853c5c336eaab526f3390817e9c8fcd8fa175abdd1a7480a5c94f99cb", size = 225738, upload-time = "2026-12-04T01:41:56.416Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f4/93/83426e4c44739bb1a111a50d9bbb4a6153da9626b0a662a5abf646d95a02/idna-3.22.tar.gz", hash = "sha256:136575f565152762663bf6bd8c7f11b78fc2e31c9b7bc2305c5a7bc61b7788ed", size = 227462, upload-time = "2026-12-10T23:00:32.737Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/1a/b2/3b613e8a32f9de30d202ae40031f4946248eb716797a3ecb4fc9d9610ef5/idna-3.21-py3-none-any.whl", hash = "sha256:387ab0bbea1ee7a196ea5b24eb007bad0242cc3127fe96713939942bc9e720d7", size = 69750, upload-time = "2026-12-04T01:41:55.252Z" },
+    { url = "https://files.pythonhosted.org/packages/30/a7/caf58945e4b58d65a2e1600a58874c054186ed409c4ea39de423a0862dcb/idna-3.22-py3-none-any.whl", hash = "sha256:31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4", size = 70668, upload-time = "2026-12-10T23:00:31.536Z" },
 ]
 
 [[package]]
 name = "inferedge-moss-core"
-version = "0.39.0"
+version = "0.40.0"
 source = { registry = "https://pypi.org/simple" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/d1/fb/a7f98a51785537dee3beb788ff95b79bb1b058bdaf03bd97220ecf46975d/inferedge_moss_core-0.39.0-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:4b7afdfc19ccfc352f87dd2040cb74e2bb0219c50f2b8fce563436f5eb7e7a38", size = 4780443, upload-time = "2026-12-01T05:36:52.479Z" },
-    { url = "https://files.pythonhosted.org/packages/19/12/bc3ea7fb21756cd5f68168829f57b6d7ad11e40076bb52c5b48c23f7ffc3/inferedge_moss_core-0.39.0-cp310-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:3860e92cff45425a9817f24fc8c77c1928c2d65d952b55c473f3ea25f1b199fa", size = 5627657, upload-time = "2026-12-01T05:36:54.723Z" },
-    { url = "https://files.pythonhosted.org/packages/82/b7/d81059363aeb7902791abe39976231c0eb6376d66a8d907bbf68698682f0/inferedge_moss_core-0.39.0-cp310-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:f1f3a8cfac191ebd7106bc933260177b1d15e3a9d0083e22254dab3cebd0598f", size = 5832861, upload-time = "2026-12-01T05:36:56.87Z" },
-    { url = "https://files.pythonhosted.org/packages/04/a9/28bf819f05502f084538ca4147938e5566ae503095a8bf71fa6208bd1154/inferedge_moss_core-0.39.0-cp310-abi3-win_amd64.whl", hash = "sha256:e22018c4f0611345037a43a7cda29656a2793dafd22d08ca293ce62e09dd8405", size = 6320938, upload-time = "2026-12-01T05:36:58.8Z" },
+    { url = "https://files.pythonhosted.org/packages/7d/95/e40a1a78d75ae716d7ca32cfb49198db8e4514cfd73916794d607d68f16f/inferedge_moss_core-0.40.0-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:39d76244cbf0bd46366669d30397bd7c481b81307863f4931b7ca559ecd1f687", size = 4793917, upload-time = "2026-12-10T22:45:08.676Z" },
+    { url = "https://files.pythonhosted.org/packages/54/5c/3afa06c524b5ba0b491592f03a6ea41736693b59c2ce71b7ccf1914d9be9/inferedge_moss_core-0.40.0-cp310-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:6682ee0ee67a78a94bccff7e539d6e3d9205bccb1b8006d17219717d3736edd7", size = 5639256, upload-time = "2026-12-10T22:45:11.152Z" },
+    { url = "https://files.pythonhosted.org/packages/e4/b8/ea0439d6cc42a6d8d8a4ac268a8e897f4db6a03fdea59186dde3169c9917/inferedge_moss_core-0.40.0-cp310-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:d095266c7a8c8d1599fff5638a12698c4919df083031562e08119fc2ac4bd87c", size = 5846941, upload-time = "2026-12-10T22:45:13.268Z" },
+    { url = "https://files.pythonhosted.org/packages/ea/ae/0aa21d9d3345f61b92d1e62da624b8f87891818067aaf857b4787eada8f8/inferedge_moss_core-0.40.0-cp310-abi3-win_amd64.whl", hash = "sha256:0af4d09f45926c92f49e2861d98d1d9fe578b6d1d30762ca3468614fb23ff575", size = 6335627, upload-time = "2026-12-10T22:45:15.578Z" },
 ]
 
 [[package]]
@@ -1230,7 +1230,7 @@ wheels = [
 
 [[package]]
 name = "moss"
-version = "1.28.0"
+version = "1.29.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anyio" },
@@ -1239,9 +1239,9 @@ dependencies = [
     { name = "inferedge-moss-core" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/10/50/99facdc4edfaccb26d2cc9f4b50bc206c27fee61eb154aed37a361558cc4/moss-1.28.0.tar.gz", hash = "sha256:43d74f2bdee0300c14331db95461fd1c4114c33e470cbdb871d792c745c85ec1", size = 91709, upload-time = "2026-12-01T05:38:56.352Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c9/89/76d0e703af029652a52ea85a1f74b7ea132b909ce22ba9768fba02e21dbe/moss-1.29.0.tar.gz", hash = "sha256:5813dc0f0764d3695f72d2d1cf6a3a49909c2da1bd5c22646d3d8041af531fe8", size = 93972, upload-time = "2026-12-10T23:27:53.078Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/70/39/3886c7ca9178c63e92a306d52af62cf34c403b9717847b5a59b354562729/moss-1.28.0-py3-none-any.whl", hash = "sha256:b42f6b077087e6210b0116c8804a284d7fac41a66ab49e7b1dec298cfe44a3d0", size = 67872, upload-time = "2026-12-01T05:38:55.353Z" },
+    { url = "https://files.pythonhosted.org/packages/c0/95/aaf8c70608af3e254b5bf0f130b49a4de41f48944c8cb41cc52c84ee7172/moss-1.29.0-py3-none-any.whl", hash = "sha256:8233c53ac8a42a0a36bc42d8e75cf0c81cd099f1704141f82cdba92624086f44", size = 69319, upload-time = "2026-12-10T23:27:51.752Z" },
 ]
 
 [[package]]
@@ -1573,7 +1573,7 @@ wheels = [
 
 [[package]]
 name = "openai"
-version = "3.66.0"
+version = "3.67.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anyio" },
@@ -1583,9 +1583,9 @@ dependencies = [
     { name = "sniffio" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/2a/bc/3c0d9bae5d46d714a40b39477eb205e2fac3fef76945865d01994b4e4c63/openai-3.66.0.tar.gz", hash = "sha256:2764e304af68a61827c3f27f9e6aaf613fbdcad7c37a34b098f5a51e5fe4c934", size = 2444727, upload-time = "2026-12-07T20:10:32.089Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/79/75/9f68682c4c9841c696d4903b2d90938713208bf1b63b8fcfb6bd5ac0d82c/openai-3.67.0.tar.gz", hash = "sha256:ba94628a464f6c96ef8726f26f02efccc8064d90eb1d7c146c8a0b22cabd5ff4", size = 2551922, upload-time = "2026-12-11T19:47:12.362Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/48/5b/4e59853072e27be02f6b5f8f4b0a5e0cec5ef3505b385358f77e2137d243/openai-3.66.0-py3-none-any.whl", hash = "sha256:8c7436cd737cc08dc33f6154f284065ebed17643ece9558982efa908fb76e794", size = 2511728, upload-time = "2026-12-07T20:10:29.642Z" },
+    { url = "https://files.pythonhosted.org/packages/ba/04/d6f00df42166a97987c2fc9106474e8172d6c2a2d45e7df0c8682b9945a6/openai-3.67.0-py3-none-any.whl", hash = "sha256:f27e36c73322a56a843ccad2887deac5fd2a0678b509125f2d9814e25e9c610d", size = 2681700, upload-time = "2026-12-11T19:47:10.58Z" },
 ]
 
 [[package]]
