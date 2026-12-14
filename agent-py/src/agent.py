@@ -1,10 +1,6 @@
-import contextlib
-import json
 import logging
 import os
 import textwrap
-import uuid
-from datetime import datetime, timezone
 
 from dotenv import load_dotenv
 from livekit.agents import (
@@ -13,62 +9,70 @@ from livekit.agents import (
     AgentSession,
     JobContext,
     RunContext,
+    ToolError,
     TurnHandlingOptions,
     cli,
     function_tool,
     inference,
     room_io,
 )
-from livekit.plugins import ai_coustics
-from moss import DocumentInfo, MossClient, QueryOptions
+from livekit.plugins import ai_coustics, openai
 
 logger = logging.getLogger("agent")
 
 load_dotenv(".env.local")
 
-# Moss index names (overridable via env so create_index.py and the agent
-# stay in sync). `knowledge` backs RAG; `memory` is the per-user agentic
-# memory store. See agent-py/src/create_index.py.
-KNOWLEDGE_INDEX = os.getenv("MOSS_INDEX_NAME", "knowledge")
-MEMORY_INDEX = os.getenv("MOSS_MEMORY_INDEX_NAME", "memory")
-
-# Fallback identity used only when ctx.job.metadata is absent (e.g. when
-# running `uv run src/agent.py console`). The frontend provides a real
-# per-browser user_id via agent dispatch metadata.
-DEFAULT_USER_ID = "user_1"
+# What the counter sells, with prices in dollars.
+MENU = {
+    "espresso": 3,
+    "latte": 5,
+    "cappuccino": 5,
+    "cold brew": 4,
+    "tea": 3,
+    "croissant": 4,
+}
 
 
 class Assistant(Agent):
-    """Voice agent that wires Moss retrieval + per-user memory into LiveKit."""
+    """Voice agent that takes coffee orders, with Moss Inference as its LLM."""
 
-    def __init__(self, *, room=None, user_id: str = DEFAULT_USER_ID) -> None:
+    def __init__(self) -> None:
+        project_id = os.environ["MOSS_PROJECT_ID"]
+        project_key = os.environ["MOSS_PROJECT_KEY"]
+        menu = ", ".join(f"{item} {price}" for item, price in MENU.items())
+
         super().__init__(
-            # The LLM (the agent's brain) runs on LiveKit Inference — no
-            # provider API key required. STT/TTS are configured on the
-            # AgentSession below. See https://docs.livekit.io/agents/models/llm/
-            llm=inference.LLM(model="openai/gpt-5.2-chat-latest"),
+            # The LLM (the agent's brain) is Moss Inference, an OpenAI-compatible
+            # API. Its API key is the project ID and project key joined by a colon.
+            # STT/TTS are configured on the AgentSession below.
+            # See https://docs.moss.dev/docs/inference/overview
+            llm=openai.LLM(
+                model="moss/fastlane-1",
+                base_url="https://inference.moss.dev/v1",
+                api_key=f"{project_id}:{project_key}",
+            ),
             instructions=textwrap.dedent(
-                """\
-                You are a warm, reliable LiveKit docs helper. You answer
-                questions about building voice AI agents with LiveKit, and you
-                remember details the user shares so future answers feel personal.
+                f"""\
+                You are a warm, quick barista taking orders at a coffee counter.
 
-                # Grounding (very important)
+                # Menu
 
-                - For ANY question about LiveKit, voice agents, STT/LLM/TTS,
-                  turn detection, dispatch, sessions, or related topics, ALWAYS
-                  call `search_knowledge` BEFORE you answer, and ground your reply
-                  in the returned snippets. Do not answer doc questions from memory.
-                - If the snippets do not cover the question, say so honestly rather
-                  than guessing.
+                Prices in dollars: {menu}.
 
-                # Memory
+                # Taking the order
 
-                - When the user shares a durable fact about themselves (their name,
-                  role, what they're building, preferences), call `remember_fact`
-                  to persist it.
-                - When a question depends on something the user told you earlier,
-                  call `recall_facts` to look it up before answering.
+                - Call `update_order` every time the customer adds, changes, or
+                  removes an item. Never say the order changed until the tool
+                  confirms it.
+                - Only offer what is on the menu. If the customer asks for something
+                  else, say you don't have it and suggest the closest item.
+                - After each change, say what changed and ask if they would like
+                  anything else. Don't ask if the order is right yet.
+                - Once the customer says that's all, read back the whole order with
+                  its total and ask if it is right. Call `place_order` only after
+                  they say yes to that question.
+                - If the customer wants to chat, answer briefly, then return to the
+                  order.
 
                 # Output rules
 
@@ -92,156 +96,52 @@ class Assistant(Agent):
                 """
             ),
         )
-        self._room = room
-        self._user_id = user_id
-        # MossClient requires str credentials; default to "" so a missing env
-        # var surfaces as a logged load failure instead of a crash.
-        self._moss = MossClient(
-            os.getenv("MOSS_PROJECT_ID", ""), os.getenv("MOSS_PROJECT_KEY", "")
-        )
-        self._indexes_loaded = False
+        # Quantity of each menu item in the current order.
+        self._order: dict[str, int] = {}
 
-    async def on_enter(self) -> None:
-        # Preload both Moss indexes so the first query is fast. Guarded: log and
-        # continue on failure so the tools can still retry the load on use.
-        #
-        # Note: the spoken greeting is intentionally triggered from the
-        # entrypoint (after `session.start`/`ctx.connect`) rather than here, per
-        # the documented LiveKit pattern. Keeping `on_enter` side-effect-free for
-        # speech keeps `session.start(Assistant())` deterministic for the evals
-        # in tests/test_agent.py (a single turn yields a single reply).
-        if not self._indexes_loaded:
-            try:
-                await self._moss.load_index(KNOWLEDGE_INDEX)
-                await self._moss.load_index(MEMORY_INDEX)
-                self._indexes_loaded = True
-                logger.info(
-                    "Loaded Moss indexes '%s' and '%s'",
-                    KNOWLEDGE_INDEX,
-                    MEMORY_INDEX,
-                )
-            except Exception:
-                logger.exception("Failed to preload Moss indexes; will retry on use")
-
-    async def _publish_moss_context(self, query: str, result) -> None:
-        """Publish a `moss_context` data message for the frontend panel.
-
-        The payload shape is contractual — the frontend parser
-        (agent-react/hooks/useMossContextEvents.ts) depends on these exact
-        keys. `timestamp` is epoch SECONDS (the frontend multiplies by 1000).
-        """
-        if self._room is None:
-            return
-        try:
-            matches: list[dict] = []
-            for doc in getattr(result, "docs", None) or []:
-                entry: dict = {"text": (getattr(doc, "text", "") or "").strip()}
-                score = getattr(doc, "score", None)
-                if score is not None:
-                    with contextlib.suppress(TypeError, ValueError):
-                        entry["score"] = float(score)
-                metadata = getattr(doc, "metadata", None)
-                if metadata:
-                    entry["metadata"] = metadata
-                matches.append(entry)
-
-            payload = {
-                "type": "moss_context",
-                "data": {
-                    "query": query,
-                    "matches": matches,
-                    "time_taken_ms": getattr(result, "time_taken_ms", None),
-                    "timestamp": datetime.now(timezone.utc).timestamp(),
-                },
-            }
-            encoded = json.dumps(payload, default=str).encode("utf-8")
-            await self._room.local_participant.publish_data(
-                payload=encoded, reliable=True
-            )
-        except Exception:
-            logger.exception("Failed to publish moss_context data")
+    def _summarize_order(self) -> str:
+        items = ", ".join(f"{count} {item}" for item, count in self._order.items())
+        total = sum(MENU[item] * count for item, count in self._order.items())
+        return f"{items}. Total: {total} dollars."
 
     @function_tool()
-    async def search_knowledge(self, context: RunContext, query: str) -> str:
-        """Search the LiveKit knowledge base for facts to ground your answer.
+    async def update_order(self, context: RunContext, item: str, quantity: int) -> str:
+        """Set how many of a menu item the customer wants.
 
-        Call this before answering any question about LiveKit, voice agents,
-        STT/LLM/TTS, turn detection, dispatch, or sessions. Returns the most
-        relevant documentation snippets as plain text.
+        Call this when the customer adds, changes, or removes an item. Returns
+        the whole order and its total.
 
         Args:
-            query: The user's question or topic to look up.
+            item: The menu item, exactly as written on the menu.
+            quantity: The full amount the order should have. Use 0 to remove the item.
         """
-        result = await self._moss.query(KNOWLEDGE_INDEX, query, QueryOptions(top_k=3))
-        await self._publish_moss_context(query, result)
+        item = item.strip().lower()
+        if item not in MENU:
+            raise ToolError(f"{item} is not on the menu. We have: {', '.join(MENU)}.")
+        if quantity < 0:
+            raise ToolError("The quantity can't be negative. Use 0 to remove the item.")
 
-        docs = getattr(result, "docs", None) or []
-        snippets = [(getattr(d, "text", "") or "").strip() for d in docs]
-        snippets = [s for s in snippets if s]
-        if not snippets:
-            return "No relevant documentation was found for that question."
-        return "\n\n".join(snippets)
+        if quantity == 0:
+            self._order.pop(item, None)
+        else:
+            self._order[item] = quantity
+        return self._summarize_order() if self._order else "The order is empty."
 
     @function_tool()
-    async def remember_fact(self, context: RunContext, fact: str) -> str:
-        """Persist a durable fact the user shares about themselves.
+    async def place_order(self, context: RunContext) -> str:
+        """Place the order. Call this only after the customer confirms it."""
+        if not self._order:
+            raise ToolError("The order is empty. Ask what the customer would like.")
 
-        Use for the user's name, role, what they're building, or preferences,
-        so you can recall it in future turns and sessions.
-
-        Args:
-            fact: A short, self-contained statement of the fact to remember.
-        """
-        doc = DocumentInfo(
-            id=f"{self._user_id}-{uuid.uuid4()}",
-            text=fact,
-            metadata={"user_id": self._user_id},
-        )
-        await self._moss.add_docs(MEMORY_INDEX, [doc])
-        # Reload so the new fact is immediately queryable by recall_facts.
-        # Conservative per Moss guidance to re-load after writes; live-verified
-        # in Task 9.
-        try:
-            await self._moss.load_index(MEMORY_INDEX)
-        except Exception:
-            logger.exception("Failed to reload memory index after write")
-        return "Got it, I'll remember that."
-
-    @function_tool()
-    async def recall_facts(self, context: RunContext, query: str) -> str:
-        """Recall facts this user shared earlier, scoped to them.
-
-        Use when answering depends on something the user told you before
-        (their name, role, project, or preferences).
-
-        Args:
-            query: What you want to recall about the user.
-        """
-        result = await self._moss.query(
-            MEMORY_INDEX,
-            query,
-            QueryOptions(
-                top_k=5,
-                filter={
-                    "field": "user_id",
-                    "condition": {"$eq": self._user_id},
-                },
-            ),
-        )
-        await self._publish_moss_context(query, result)
-
-        docs = getattr(result, "docs", None) or []
-        facts = [(getattr(d, "text", "") or "").strip() for d in docs]
-        facts = [f for f in facts if f]
-        if not facts:
-            return "I don't have anything remembered for you yet."
-        return "\n".join(facts)
+        summary = self._summarize_order()
+        self._order.clear()
+        return f"Order placed: {summary}"
 
 
 server = AgentServer()
 
 
-# Keep the registered dispatch name as "agent-py": the frontend (Task 6) sets
+# Keep the registered dispatch name as "agent-py": the frontend sets
 # AGENT_NAME=agent-py to dispatch explicitly to this worker. Do not rename.
 @server.rtc_session(agent_name="agent-py")
 async def my_agent(ctx: JobContext):
@@ -251,19 +151,7 @@ async def my_agent(ctx: JobContext):
         "room": ctx.room.name,
     }
 
-    # Identify the user from agent dispatch metadata. The frontend packs
-    # {"user_id": ...} into ctx.job.metadata; console mode has none, so we fall
-    # back to DEFAULT_USER_ID. Parsed before ctx.connect() to stay off the
-    # connection critical path.
-    user_id = DEFAULT_USER_ID
-    if ctx.job.metadata:
-        try:
-            meta = json.loads(ctx.job.metadata)
-            user_id = meta.get("user_id", DEFAULT_USER_ID)
-        except json.JSONDecodeError:
-            logger.warning("ctx.job.metadata was not valid JSON; using default user_id")
-
-    # Set up a voice AI pipeline using LiveKit Inference and the LiveKit turn detector
+    # Set up a voice AI pipeline using LiveKit Inference for speech and the LiveKit turn detector
     session = AgentSession(
         # Speech-to-text (STT) is your agent's ears, turning the user's speech into text that the LLM can understand
         # See all available models at https://docs.livekit.io/agents/models/stt/
@@ -286,7 +174,7 @@ async def my_agent(ctx: JobContext):
 
     # Start the session, which initializes the voice pipeline and warms up the models
     await session.start(
-        agent=Assistant(room=ctx.room, user_id=user_id),
+        agent=Assistant(),
         room=ctx.room,
         room_options=room_io.RoomOptions(
             audio_input=room_io.AudioInputOptions(
@@ -305,9 +193,8 @@ async def my_agent(ctx: JobContext):
     # room and on_enter stays deterministic for the test suite.
     await session.generate_reply(
         instructions=(
-            "Greet the user warmly in one sentence, introduce yourself as a "
-            "LiveKit docs helper, and invite them to ask a question about "
-            "building voice agents."
+            "Greet the customer warmly in one sentence and ask what they would "
+            "like to order."
         )
     )
 

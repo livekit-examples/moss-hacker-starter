@@ -12,30 +12,20 @@ All app-level code is in the `src/` directory. In general, simple agents can be 
 
 Be sure to maintain code formatting. You can use the ruff formatter/linter as needed: `uv run ruff format` and `uv run ruff check`.
 
-## Moss semantic search
+## Moss Inference
 
-This is more than a generic voice assistant: it is a **Moss**-powered semantic-search agent. [Moss](https://docs.moss.dev/docs) is a Python SDK for semantic search with on-device AI capabilities. The agent uses it for both retrieval-augmented generation (RAG) and per-user agentic memory.
+The agent's LLM is [Moss Inference](https://docs.moss.dev/docs/inference/overview), an OpenAI-compatible API, with the model `moss/fastlane-1`. The `Assistant` (in `src/agent.py`) connects to it through LiveKit's OpenAI plugin (the `openai` extra of `livekit-agents` in `pyproject.toml`), with `base_url="https://inference.moss.dev/v1"`.
 
-Moss ships as the `moss` package (already in `pyproject.toml`; install standalone with `pip install moss`). The agent talks to Moss through `MossClient`, authenticated with `MOSS_PROJECT_ID` / `MOSS_PROJECT_KEY` (see `.env.example`). The agent uses `inference` for STT/LLM/TTS, so Moss credentials are the only non-LiveKit secrets to wire.
-
-### Indexes
-
-The agent reads and writes two Moss indexes (names overridable via `MOSS_INDEX_NAME` / `MOSS_MEMORY_INDEX_NAME`):
-
-- **`knowledge`** — the static RAG corpus. Read-only at runtime; seeded from `knowledge.json`.
-- **`memory`** — per-user agentic memory. Read **and** write at runtime. Every document carries `metadata={"user_id": <id>}`, and recall queries are scoped to the caller with a metadata filter so users never see each other's facts.
-
-`src/create_index.py` builds both indexes from `knowledge.json` (plus a seed doc for `memory`). Run it from the repo root via `pnpm moss:index` (which calls `uv --directory agent-py run src/create_index.py`) once Moss credentials are set.
+The API key is `MOSS_PROJECT_ID` and `MOSS_PROJECT_KEY` joined by a colon (see `.env.example`). STT and TTS run on LiveKit Inference, so Moss credentials are the only non-LiveKit secrets to wire.
 
 ### Tools
 
-The `Assistant` (in `src/agent.py`) exposes three `@function_tool()` methods:
+The `Assistant` takes orders at a coffee counter. `MENU` holds the items and their prices in dollars, and is the only place to edit them: the instructions and the tools both read it. The order lives in memory on the agent. Two `@function_tool()` methods change it:
 
-- **`search_knowledge(query)`** — queries the `knowledge` index (RAG), returns the joined snippet text, and publishes a `moss_context` data message to the room for the frontend context panel.
-- **`remember_fact(fact)`** — upserts a document into the `memory` index via `add_docs`, tagged with the current user's `user_id` metadata.
-- **`recall_facts(query)`** — queries the `memory` index filtered to the current user (`filter={"field": "user_id", "condition": {"$eq": <user_id>}}`) and publishes a `moss_context` message.
+- **`update_order(item, quantity)`** sets the full quantity of one menu item, where 0 removes it. It returns the whole order and its total.
+- **`place_order()`** places the order and starts an empty one.
 
-The per-user `user_id` is parsed from `ctx.job.metadata` (dispatched by the frontend), falling back to a default for `console` mode. When you change a Moss tool's behavior, follow the TDD guidance below and update `tests/test_moss.py`, which stubs `MossClient` so the tools can be tested without Moss credentials or network access.
+Both raise `ToolError` on input they can't accept, so the LLM can correct itself or ask the user. When you change a tool's behavior, follow the TDD guidance below and update `tests/test_tools.py`, which runs without credentials or network access.
 
 ## LiveKit Documentation
 

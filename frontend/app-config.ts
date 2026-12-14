@@ -34,9 +34,9 @@ export interface AppConfig {
 
 export const APP_CONFIG_DEFAULTS: AppConfig = {
   companyName: 'Moss',
-  pageTitle: 'Moss LiveKit Docs Helper',
+  pageTitle: 'Moss Voice Agent',
   pageDescription:
-    'A voice assistant that answers LiveKit questions from a Moss knowledge base and remembers what you tell it',
+    'A voice agent that takes your coffee order, built with LiveKit Agents and Moss Inference',
 
   supportsChatInput: true,
   supportsVideoInput: true,

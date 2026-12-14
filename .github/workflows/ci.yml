@@ -50,7 +50,7 @@ jobs:
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .
-      # Key-dependent evals in tests/test_agent.py skip when LiveKit credentials are absent.
+      # Key-dependent evals in tests/test_agent.py skip when credentials are absent.
       - run: uv run pytest -v
       # `python -m livekit.agents start` is what `lk agent start` and the Docker
       # image run; start the worker against an unreachable server to check the
@@ -72,7 +72,7 @@ jobs:
         run: docker build -t agent-py ./agent-py
       - name: Smoke test inside the image
         run: |
-          docker run --rm agent-py uv run python -c "import moss, moss_core, livekit.agents; print('moss', moss.__version__ if hasattr(moss, '__version__') else 'ok', 'livekit-agents', livekit.agents.__version__)"
+          docker run --rm agent-py uv run python -c "import livekit.agents, livekit.plugins.openai; print('livekit-agents', livekit.agents.__version__)"
           docker run --rm -e PYTHONWARNINGS=default agent-py timeout 15 uv run -m livekit.agents start src/agent.py --url ws://127.0.0.1:9 --api-key ci --api-secret ci-secret-ci-secret-ci-secret-ci > start.log 2>&1 || true
           tail -n 20 start.log
           grep -q "starting worker" start.log

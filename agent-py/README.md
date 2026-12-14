@@ -4,13 +4,13 @@
 
 # LiveKit Agents Starter - Python
 
-A complete starter project for building voice AI apps with [LiveKit Agents for Python](https://github.com/livekit/agents) and [LiveKit Cloud](https://cloud.livekit.io/).
+A complete starter project for building voice AI apps with [LiveKit Agents for Python](https://github.com/livekit/agents), [LiveKit Cloud](https://cloud.livekit.io/), and [Moss Inference](https://docs.moss.dev/docs/inference/overview).
 
 The starter project includes:
 
-- A simple voice AI assistant, ready for extension and customization
-- A voice AI pipeline built on [LiveKit Inference](https://docs.livekit.io/agents/models/inference)
-  with [models](https://docs.livekit.io/agents/models) from OpenAI, Cartesia, and Deepgram. More than 50 other model providers are supported, including [Realtime models](https://docs.livekit.io/agents/models/realtime)
+- A simple voice AI assistant that takes coffee orders, ready for extension and customization
+- `moss/fastlane-1` on [Moss Inference](https://docs.moss.dev/docs/inference/overview) as the LLM, with tool calling
+- Speech-to-text and text-to-speech on [LiveKit Inference](https://docs.livekit.io/agents/models/inference), with [models](https://docs.livekit.io/agents/models) from Deepgram and Cartesia
 - Eval suite based on the LiveKit Agents [testing & evaluation framework](https://docs.livekit.io/agents/start/testing/)
 - LiveKit [audio turn detector](https://docs.livekit.io/agents/logic/turns/turn-detector/) for end-of-turn detection from the user's audio (built into the SDK; `AgentSession` supplies its VAD)
 - [Background voice cancellation](https://docs.livekit.io/transport/media/noise-cancellation/)
@@ -80,8 +80,10 @@ Sign up for [LiveKit Cloud](https://cloud.livekit.io/) then set up the environme
 - `LIVEKIT_URL`
 - `LIVEKIT_API_KEY`
 - `LIVEKIT_API_SECRET`
+- `MOSS_PROJECT_ID`
+- `MOSS_PROJECT_KEY`
 
-You can load the LiveKit environment automatically using the [LiveKit CLI](https://docs.livekit.io/intro/basics/cli/):
+Copy the two Moss values from **Configure → Connect** in the [Moss portal](https://portal.usemoss.dev). You can load the LiveKit environment automatically using the [LiveKit CLI](https://docs.livekit.io/intro/basics/cli/):
 
 ```bash
 lk cloud auth
@@ -150,7 +152,7 @@ Once you've started your own project based on this repo, you should:
 
 2. **Remove the git tracking test**: Delete the "Check files not tracked in git" step from `.github/workflows/tests.yml` since you'll now want this file to be tracked. These are just there for development purposes in the template repo itself.
 
-3. **Add your own repository secrets**: You must [add secrets](https://docs.github.com/en/actions/how-tos/writing-workflows/choosing-what-your-workflow-does/using-secrets-in-github-actions) for `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` so that the tests can run in CI.
+3. **Add your own repository secrets**: You must [add secrets](https://docs.github.com/en/actions/how-tos/writing-workflows/choosing-what-your-workflow-does/using-secrets-in-github-actions) for `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `MOSS_PROJECT_ID`, and `MOSS_PROJECT_KEY` so that the tests can run in CI.
 
 ## Deploying to production
 
