@@ -37,8 +37,12 @@ class Assistant(Agent):
     """Voice agent that takes coffee orders, with Moss Inference as its LLM."""
 
     def __init__(self) -> None:
-        project_id = os.environ["MOSS_PROJECT_ID"]
-        project_key = os.environ["MOSS_PROJECT_KEY"]
+        project_id = os.environ.get("MOSS_PROJECT_ID")
+        project_key = os.environ.get("MOSS_PROJECT_KEY")
+        if not project_id or not project_key:
+            raise RuntimeError(
+                "Set MOSS_PROJECT_ID and MOSS_PROJECT_KEY in .env.local (see .env.example)."
+            )
         menu = ", ".join(f"{item} {price}" for item, price in MENU.items())
 
         super().__init__(

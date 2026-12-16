@@ -1,4 +1,4 @@
-"""Unit tests for the agent's order tools.
+"""Unit tests for the agent's credentials check and order tools.
 
 Unlike the LLM-judged evals in `test_agent.py`, these are deterministic. They
 call the tool methods directly, with no credentials and no network access.
@@ -16,6 +16,20 @@ def assistant(monkeypatch) -> Assistant:
     monkeypatch.setenv("MOSS_PROJECT_ID", "placeholder")
     monkeypatch.setenv("MOSS_PROJECT_KEY", "placeholder")
     return Assistant()
+
+
+@pytest.mark.parametrize("name", ["MOSS_PROJECT_ID", "MOSS_PROJECT_KEY"])
+@pytest.mark.parametrize("blank", [True, False])
+def test_assistant_requires_moss_credentials(monkeypatch, name, blank) -> None:
+    monkeypatch.setenv("MOSS_PROJECT_ID", "placeholder")
+    monkeypatch.setenv("MOSS_PROJECT_KEY", "placeholder")
+    if blank:
+        monkeypatch.setenv(name, "")
+    else:
+        monkeypatch.delenv(name)
+
+    with pytest.raises(RuntimeError, match="MOSS_PROJECT_ID and MOSS_PROJECT_KEY"):
+        Assistant()
 
 
 async def test_update_order_returns_the_whole_order(assistant) -> None:
