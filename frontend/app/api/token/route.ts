@@ -1,4 +1,3 @@
-import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import {
   AccessToken,
@@ -7,7 +6,6 @@ import {
   RoomConfiguration,
   type VideoGrant,
 } from 'livekit-server-sdk';
-import { randomUUID } from 'node:crypto';
 
 type ConnectionDetails = {
   serverUrl: string;
@@ -28,11 +26,6 @@ const AGENT_NAME = process.env.AGENT_NAME;
 // `pnpm agent:py:start`, from the Docker image, or on LiveKit Cloud.
 // See https://docs.livekit.io/agents/server/agent-dispatch/#deployments
 const AGENT_DEPLOYMENT = process.env.AGENT_DEPLOYMENT ?? 'local-dev';
-
-// httpOnly cookie that persists a stable per-user id across visits. Stamped into the agent
-// dispatch metadata as `{ "user_id": <uuid> }` so the agent can scope its Moss memory per user.
-const USER_COOKIE = 'lk_moss_user';
-const USER_COOKIE_MAX_AGE = 60 * 60 * 24 * 365; // 1 year
 
 // don't cache the results
 export const revalidate = 0;
@@ -55,27 +48,17 @@ export async function POST(req: Request) {
       throw new Error('LIVEKIT_API_SECRET is not defined');
     }
 
-    // Resolve a stable per-user id from the httpOnly cookie, minting one on first visit.
-    const cookieStore = await cookies();
-    let userId = cookieStore.get(USER_COOKIE)?.value;
-    const isNewUser = !userId;
-    if (!userId) {
-      userId = randomUUID();
-    }
-
     // Parse room config from request body.
     const body = await req.json();
     const roomConfig = body?.room_config
       ? RoomConfiguration.fromJson(body.room_config, { ignoreUnknownFields: true })
       : new RoomConfiguration();
 
-    // Stamp `{ "user_id": <uuid> }` as the agent dispatch metadata. The agent reads this via
-    // `ctx.job.metadata`. Ensure an agent dispatch entry exists (using AGENT_NAME for explicit
-    // dispatch) and preserve any agent name or deployment already supplied by the client.
+    // Ensure an agent dispatch entry exists (using AGENT_NAME for explicit dispatch) and
+    // preserve any agent name or deployment already supplied by the client.
     if (roomConfig.agents.length === 0) {
       roomConfig.agents.push(new RoomAgentDispatch({ agentName: AGENT_NAME ?? '' }));
     }
-    const dispatchMetadata = JSON.stringify({ user_id: userId });
     for (const agent of roomConfig.agents) {
       if (!agent.agentName && AGENT_NAME) {
         agent.agentName = AGENT_NAME;
@@ -83,7 +66,6 @@ export async function POST(req: Request) {
       if (!agent.deployment) {
         agent.deployment = AGENT_DEPLOYMENT;
       }
-      agent.metadata = dispatchMetadata;
     }
 
     // Generate participant token
@@ -107,20 +89,7 @@ export async function POST(req: Request) {
     const headers = new Headers({
       'Cache-Control': 'no-store',
     });
-    const response = NextResponse.json(data, { headers });
-
-    // Persist the per-user id for subsequent visits (only needs writing when freshly minted).
-    if (isNewUser) {
-      response.cookies.set(USER_COOKIE, userId, {
-        httpOnly: true,
-        sameSite: 'lax',
-        secure: (process.env.NODE_ENV as string) === 'production',
-        path: '/',
-        maxAge: USER_COOKIE_MAX_AGE,
-      });
-    }
-
-    return response;
+    return NextResponse.json(data, { headers });
   } catch (error) {
     if (error instanceof Error) {
       console.error(error);

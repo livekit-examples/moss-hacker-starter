@@ -2,7 +2,7 @@
   "name": "moss-hacker-starter",
   "version": "1.0.0",
   "private": true,
-  "description": "LiveKit voice agent (Python) + Next.js frontend starter with Moss document retrieval",
+  "description": "LiveKit voice agent (Python) + Next.js frontend starter with Moss Inference as the LLM",
   "scripts": {
     "setup": "pnpm install:frontend && pnpm install:agent-py && pnpm env:copy",
     "install:frontend": "pnpm --dir frontend install",
@@ -16,8 +16,6 @@
     "agent:py:console": "cd agent-py && lk agent console",
     "agent:py:start": "uv --directory agent-py run -m livekit.agents start src/agent.py",
     "agent:py:download-files": "uv --directory agent-py run -m livekit.agents download-files",
-
-    "moss:index": "uv --directory agent-py run src/create_index.py",
 
     "build": "pnpm --dir frontend build",
     "start:frontend": "pnpm --dir frontend start",

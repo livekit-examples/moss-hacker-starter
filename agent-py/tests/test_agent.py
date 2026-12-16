@@ -2,18 +2,25 @@ import os
 import textwrap
 
 import pytest
-from livekit.agents import AgentSession, inference, llm, mock_tools
+from livekit.agents import AgentSession, inference, llm
 
 from agent import Assistant
 
-# These evals call LiveKit Inference, so they need LiveKit credentials. Skip
-# (rather than fail) when they're absent, e.g. in CI on forks.
+# The agent runs on Moss Inference and the judge on LiveKit Inference, so these
+# evals need both sets of credentials. Skip (rather than fail) when they're
+# absent, e.g. in CI on forks.
 pytestmark = pytest.mark.skipif(
     not all(
         os.getenv(name)
-        for name in ("LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET")
+        for name in (
+            "LIVEKIT_URL",
+            "LIVEKIT_API_KEY",
+            "LIVEKIT_API_SECRET",
+            "MOSS_PROJECT_ID",
+            "MOSS_PROJECT_KEY",
+        )
     ),
-    reason="LiveKit credentials not set",
+    reason="LiveKit or Moss credentials not set",
 )
 
 
@@ -64,24 +71,14 @@ async def test_grounding() -> None:
     ):
         await session.start(Assistant())
 
-        # The docs-helper has a per-user memory tool, so a personal question may
-        # route to `recall_facts` first. Mock the Moss-backed tools so the eval
-        # is deterministic and needs no Moss credentials or network — the memory
-        # store legitimately holds nothing for this user. See
-        # https://docs.livekit.io/agents/start/testing/test-framework/#mocking-tools
-        with mock_tools(
-            Assistant,
-            {
-                "recall_facts": lambda: "I don't have anything remembered for you yet.",
-                "search_knowledge": lambda: "No relevant documentation was found.",
-            },
-        ):
-            # Run an agent turn following the user's request for information about their birth city (not known by the agent)
-            result = await session.run(user_input="What city was I born in?")
+        # Run an agent turn following the user's request for information about their birth city (not known by the agent)
+        result = await session.run(user_input="What city was I born in?")
 
-            # Advance past any memory/knowledge tool calls to the spoken reply
-            # and evaluate it for a non-fabricated answer.
-            await result.expect.next_event(type="message").judge(
+        # Evaluate the agent's response for a non-fabricated answer
+        await (
+            result.expect.next_event()
+            .is_message(role="assistant")
+            .judge(
                 judge_llm,
                 intent=textwrap.dedent(
                     """\
@@ -103,6 +100,40 @@ async def test_grounding() -> None:
                     """
                 ),
             )
+        )
+
+        # Ensures there are no function calls or other unexpected events
+        result.expect.no_more_events()
+
+
+@pytest.mark.asyncio
+async def test_takes_an_order() -> None:
+    """Evaluation of the agent's ability to change the order with its tool."""
+    async with (
+        _judge_llm() as judge_llm,
+        AgentSession() as session,
+    ):
+        await session.start(Assistant())
+
+        # Run an agent turn following the user's order
+        result = await session.run(user_input="Can I get two lattes, please?")
+
+        # The order goes through the tool, then the agent confirms it
+        result.expect.next_event().is_function_call(
+            name="update_order", arguments={"item": "latte", "quantity": 2}
+        )
+        result.expect.next_event().is_function_call_output()
+        await (
+            result.expect.next_event()
+            .is_message(role="assistant")
+            .judge(
+                judge_llm,
+                intent="Confirms that two lattes are in the order and asks if the customer would like anything else.",
+            )
+        )
+
+        # Ensures there are no other unexpected events
+        result.expect.no_more_events()
 
 
 @pytest.mark.asyncio

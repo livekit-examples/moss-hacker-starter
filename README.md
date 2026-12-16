@@ -1,9 +1,8 @@
-# Moss Hacker Starter — LiveKit voice agent + Moss RAG & memory
+# Moss Hacker Starter — LiveKit voice agent on Moss Inference
 
 A voice AI starter that pairs the official **[LiveKit](https://livekit.io) Agents** stack with
-**[Moss](https://usemoss.dev)** for retrieval. Talk to a "LiveKit docs helper" in the browser; it
-answers grounded in a Moss knowledge base (RAG) and remembers facts you tell it (agentic memory),
-scoped per user.
+**[Moss Inference](https://docs.moss.dev/docs/inference/overview)** as the LLM. Talk to a barista in
+the browser: it takes your coffee order out loud, keeps track of it with tools, and places it.
 
 Built entirely on the official LiveKit starter templates — `agent-starter-python` and
 `agent-starter-react` — adapted for Moss. The starters are the source of truth for current LiveKit
@@ -12,71 +11,89 @@ idioms.
 ## What you get
 
 - **Voice agent** (`agent-py/`) — a Python LiveKit agent (`AgentServer` + `@server.rtc_session`)
-  with three tools:
-  - `search_knowledge` — semantic search (RAG) over the static **`knowledge`** Moss index.
-  - `remember_fact` — writes a fact to the **`memory`** Moss index, tagged with your `user_id`.
-  - `recall_facts` — reads back *your* facts only, via a per-user metadata filter.
-- **Frontend** (`frontend/`) — the React/Next.js starter, rebranded as the "Moss LiveKit Docs
-  Helper", with a live **Knowledge Matches** panel that shows the retrieved chunks and relevance
-  scores in real time as the agent searches.
-- **Indexer** (`agent-py/src/create_index.py`) — builds both Moss indexes from
-  `agent-py/knowledge.json`.
+  that runs on **`moss/fastlane-1`** and has two tools:
+  - `update_order` — adds, changes, or removes a menu item, and returns the order with its total.
+  - `place_order` — places the order once you confirm it.
+- **Frontend** (`frontend/`) — the React/Next.js starter, branded as the "Moss Voice Agent".
+
+The menu and the order live in the agent's memory, so there is no database or extra service to set
+up.
+
+### The model
+
+`moss/fastlane-1` is Moss's own low-latency model, built for real-time agents. It supports tool
+calls and structured output.
+
+| Model | Time to first token |
+| --- | --- |
+| `moss/fastlane-1` | Under 200 ms on supported fast-lane workloads |
+
+See [Models](https://docs.moss.dev/docs/inference/models) for details and pricing.
 
 ### Only two sets of credentials
 
-You need **LiveKit** and **Moss** credentials — nothing else. Speech-to-text, the LLM, and
-text-to-speech all run through **[LiveKit Inference](https://docs.livekit.io/agents/models/)**
-(model strings, billed through LiveKit), so there are **no OpenAI / Deepgram / Cartesia / embedding
-API keys** to manage anywhere in this repo.
+You need **LiveKit** and **Moss** credentials — nothing else. The LLM runs on Moss Inference, and
+speech-to-text and text-to-speech run through
+**[LiveKit Inference](https://docs.livekit.io/agents/models/)** (model strings, billed through
+LiveKit), so there are **no OpenAI / Deepgram / Cartesia API keys** to manage anywhere in this repo.
+
+## Use Moss Inference in your own agent
+
+Moss Inference is an OpenAI-compatible API, so LiveKit's OpenAI plugin connects to it. This is the
+whole integration, from `agent-py/src/agent.py`:
+
+```python
+from livekit.plugins import openai
+
+llm = openai.LLM(
+    model="moss/fastlane-1",
+    base_url="https://inference.moss.dev/v1",
+    api_key=f"{project_id}:{project_key}",
+)
+```
+
+The API key is your Moss project ID and project key joined by a colon. Function tools on the agent
+work the same way as with any other LiveKit LLM.
 
 ## Architecture
 
 ```
-  ┌──────────────────────┐         ┌────────────────────────────┐
-  │  Browser frontend     │  WebRTC │   LiveKit Cloud             │
-  │  (Next.js, frontend/) │◀───────▶│   • media transport         │
-  │  • mic / audio         │  data   │   • Inference: STT/LLM/TTS  │
-  │  • Knowledge Matches   │  packets│   • agent dispatch          │
-  └──────────┬───────────┘         └─────────────┬──────────────┘
-             │  POST /api/token                    │ dispatch (agent_name="agent-py",
-             │  → mints lk_moss_user cookie         │            metadata {"user_id": …})
-             │  → stamps {"user_id"} as dispatch    │
-             │     metadata                          ▼
-             │                          ┌────────────────────────────┐
-             │   moss_context data ◀────│  Python voice agent         │
-             └──────── packets ─────────│  (agent-py/, AgentServer)   │
-                                        │  search_knowledge / remember │
-                                        │  _fact / recall_facts        │
-                                        └─────────────┬──────────────┘
-                                                      │  Moss SDK
-                                                      ▼
-                                        ┌────────────────────────────┐
-                                        │  Moss                       │
-                                        │  • knowledge index (RAG)    │
-                                        │  • memory  index (per-user) │
-                                        └────────────────────────────┘
+  ┌───────────────────────┐          ┌────────────────────────────┐
+  │  Browser frontend     │  WebRTC  │  LiveKit Cloud             │
+  │  (Next.js, frontend/) │◀────────▶│  • media transport         │
+  │  • mic / audio        │          │  • Inference: STT and TTS  │
+  │  • transcript         │          │  • agent dispatch          │
+  └───────────────────────┘          └─────────────┬──────────────┘
+                                                   │ dispatch (agent_name="agent-py")
+                                                   ▼
+                                     ┌────────────────────────────┐
+                                     │  Python voice agent        │
+                                     │  (agent-py/, AgentServer)  │
+                                     │  update_order, place_order │
+                                     └─────────────┬──────────────┘
+                                                   │ OpenAI-compatible API
+                                                   ▼
+                                     ┌────────────────────────────┐
+                                     │  Moss Inference            │
+                                     │  • LLM: moss/fastlane-1    │
+                                     └────────────────────────────┘
 ```
 
-The frontend's token route (`frontend/app/api/token/route.ts`) sets an httpOnly `lk_moss_user`
-cookie (a random UUID) on first visit and stamps `{"user_id": "<uuid>"}` into the agent's dispatch
-metadata. The agent reads it from `ctx.job.metadata` and uses it to scope memory reads/writes, so
-each browser gets its own private memory that persists across reconnects.
+The frontend's token route (`frontend/app/api/token/route.ts`) mints the room token and names the
+agent to dispatch. Only the agent talks to Moss.
 
 ## Repository layout
 
 ```
 moss-hacker-starter/
 ├── agent-py/                  # Python voice agent (uv-managed)
-│   ├── src/agent.py           #   agent + 3 Moss tools, registered as "agent-py"
-│   ├── src/create_index.py    #   builds the knowledge + memory indexes
-│   ├── knowledge.json         #   RAG seed corpus (~13 LiveKit Q&A entries)
+│   ├── src/agent.py           #   agent + menu + order tools, registered as "agent-py"
+│   ├── tests/                 #   tool unit tests + LLM-judged evals
 │   ├── Dockerfile             #   deploy image (CMD: uv run -m livekit.agents start src/agent.py)
 │   └── .env.local             #   LIVEKIT_* (auto) + MOSS_* (you paste)
 ├── frontend/                  # Next.js app (pnpm-managed)
-│   ├── app/api/token/route.ts #   token + dispatch metadata + lk_moss_user cookie
+│   ├── app/api/token/route.ts #   token + agent dispatch
 │   ├── app-config.ts          #   branding + AGENT_NAME wiring
-│   ├── hooks/useMossContextEvents.ts          # parses moss_context data packets
-│   └── components/app/moss-results-panel.tsx  # "Knowledge Matches" UI
 │   └── .env.local             #   LIVEKIT_* + AGENT_NAME=agent-py (no Moss vars)
 └── package.json               # root pnpm orchestrator (scripts below)
 ```
@@ -92,7 +109,7 @@ moss-hacker-starter/
   lk project list        # verify a linked project exists
   ```
 - A **[LiveKit Cloud](https://cloud.livekit.io)** account/project.
-- A **[Moss](https://portal.usemoss.dev)** account (free tier is plenty — see below).
+- A **[Moss](https://portal.usemoss.dev)** account (the free plan is enough to start, see below).
 
 > **Never hand-write LiveKit keys.** All LiveKit setup goes through `lk`, and whenever you touch
 > LiveKit code or config, look up the current API first (`lk docs` or the LiveKit Docs MCP).
@@ -127,34 +144,17 @@ This populates `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` in bot
 frontend's `AGENT_NAME` is already set to `agent-py` so the browser explicitly dispatches to this
 agent.
 
-**3. Paste your Moss credentials — the one manual step.** From the
-[Moss portal](https://portal.usemoss.dev), copy your project ID and key into
+**3. Paste your Moss credentials — the one manual step.** In the
+[Moss portal](https://portal.usemoss.dev), open **Configure → Connect**, copy the **Project ID**,
+then select **Create a key** and copy it. The portal shows a key only once. Put both in
 `agent-py/.env.local`:
 
 ```dotenv
 MOSS_PROJECT_ID=your_moss_project_id
 MOSS_PROJECT_KEY=your_moss_project_key
-# defaults below are fine for this starter:
-MOSS_INDEX_NAME=knowledge
-MOSS_MEMORY_INDEX_NAME=memory
-MOSS_MODEL_ID=moss-minilm
 ```
 
 The **frontend needs no Moss variables** — only the agent talks to Moss.
-
-## Build the Moss indexes
-
-```bash
-pnpm moss:index
-```
-
-Runs `agent-py/src/create_index.py`, which creates **both** indexes:
-
-- **`knowledge`** — populated from `agent-py/knowledge.json` (the RAG corpus).
-- **`memory`** — seeded with one placeholder doc so it exists before the first runtime write.
-
-It prints the document counts / job IDs for each. You can confirm the indexes appear in the
-[Moss portal](https://portal.usemoss.dev). (Requires the Moss credentials from setup.)
 
 ## Run
 
@@ -181,23 +181,20 @@ No-frontend smoke test (talk to the agent in your terminal):
 pnpm agent:py:console
 ```
 
-## Try it — the three tools
+The console also shows the transcript, tool calls, and latency metrics for the conversation.
+
+## Try it
 
 With `pnpm dev` running, connect at http://localhost:3000 and:
 
-1. **RAG / `search_knowledge`** — ask a docs question, e.g.
-   *"How does turn detection work in LiveKit?"*
-   The agent searches the `knowledge` index, answers grounded in the snippets, and the
-   **Knowledge Matches** panel fills in with the retrieved chunks + relevance scores.
-2. **Write memory / `remember_fact`** — say
-   *"Remember that I prefer Cartesia for text-to-speech."*
-   The agent stores the fact tagged with your `user_id`.
-3. **Read memory / `recall_facts`** — ask
-   *"What's my TTS preference?"*
-   The agent recalls *your* facts only (per-user metadata filter) and answers from them.
+1. **Start an order** — say *"Can I get two lattes and a croissant?"*
+   The agent calls `update_order` for each item, then tells you what it has.
+2. **Change your mind** — say *"Actually, make it one latte."*
+   The agent calls `update_order` again with the new quantity.
+3. **Finish** — say *"That's all."*
+   The agent reads the order back with its total. Say yes, and it calls `place_order`.
 
-Because the `lk_moss_user` cookie is httpOnly and long-lived, your memory persists across reloads
-and reconnects — the same browser keeps the same `user_id`.
+You can interrupt the agent at any point.
 
 ## Test & lint
 
@@ -224,8 +221,7 @@ lk agent create        # first deploy: registers the agent, writes livekit.toml,
 ```
 
 Your agent needs its environment in the cloud too — set `LIVEKIT_*` and `MOSS_PROJECT_ID` /
-`MOSS_PROJECT_KEY` (plus the `MOSS_*` index names) as deployment
-[secrets](https://docs.livekit.io/deploy/agents/secrets/).
+`MOSS_PROJECT_KEY` as deployment [secrets](https://docs.livekit.io/deploy/agents/secrets/).
 
 Subsequent updates and monitoring:
 
@@ -240,20 +236,16 @@ See [Agent deployment](https://docs.livekit.io/deploy/agents/quickstart/) and
 
 ## Customize
 
-- **Knowledge base** — edit `agent-py/knowledge.json` (each entry is a self-contained Q&A
-  paragraph with `{id, text, metadata}`), then re-run `pnpm moss:index`.
+- **Menu** — edit `MENU` in `agent-py/src/agent.py`.
 - **Agent persona / behavior** — edit the instructions and tools in `agent-py/src/agent.py`.
-- **Models** — swap the LiveKit Inference model strings (STT/LLM/TTS) in `agent-py/src/agent.py`.
+- **Speech models** — swap the LiveKit Inference model strings (STT/TTS) in `agent-py/src/agent.py`.
 - **Branding & visualizer** — edit `frontend/app-config.ts`.
-- **Knowledge Matches UI** — `frontend/components/app/moss-results-panel.tsx` (rendered from
-  `frontend/components/agents-ui/blocks/agent-session-view-01/components/agent-session-block.tsx`).
 
 ## Root scripts
 
 | Script | What it does |
 | --- | --- |
 | `pnpm setup` | install frontend + sync agent (`uv`) + copy `.env.local` files |
-| `pnpm moss:index` | build the `knowledge` + `memory` Moss indexes |
 | `pnpm dev` | run agent + frontend together (via `concurrently`) |
 | `pnpm agent:py:console` | terminal smoke test (no frontend, `lk agent console`) |
 | `pnpm agent:py:start` / `pnpm agent:py:download-files` | prod entry / fetch plugin model files |
@@ -262,11 +254,13 @@ See [Agent deployment](https://docs.livekit.io/deploy/agents/quickstart/) and
 
 ## Moss resources
 
-- **LiveKit Integration:** https://docs.moss.dev/docs/integrations/livekit
+- **Moss Inference overview:** https://docs.moss.dev/docs/inference/overview
+- **Quickstart:** https://docs.moss.dev/docs/inference/quickstart
+- **Models:** https://docs.moss.dev/docs/inference/models
+- **Tool calling:** https://docs.moss.dev/docs/inference/tool-calling
 - **Portal (get your project ID + key):** https://portal.usemoss.dev
-- **Indexing & retrieval guides:** https://docs.moss.dev/docs
-- **Free tier:** ~**60 voice-minutes/month** and up to **3 indexes** — enough to run this starter
-  end to end (the `knowledge` and `memory` indexes count as 2).
+- **Free plan:** new organizations get credits for inference at signup, with no payment method
+  needed. See [pricing](https://docs.moss.dev/docs/platform/pricing).
 
 ## License
 
