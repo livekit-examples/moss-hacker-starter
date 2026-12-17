@@ -1,4 +1,4 @@
-import { Public_Sans } from 'next/font/google';
+import { Grenze_Gotisch, Hanken_Grotesk } from 'next/font/google';
 import localFont from 'next/font/local';
 import { headers } from 'next/headers';
 import { ThemeProvider } from '@/components/app/theme-provider';
@@ -7,9 +7,15 @@ import { cn } from '@/lib/shadcn/utils';
 import { getAppConfig, getStyles } from '@/lib/utils';
 import '@/styles/globals.css';
 
-const publicSans = Public_Sans({
-  variable: '--font-public-sans',
+const hankenGrotesk = Hanken_Grotesk({
+  variable: '--font-hanken-grotesk',
   subsets: ['latin'],
+});
+
+const grenzeGotisch = Grenze_Gotisch({
+  variable: '--font-grenze-gotisch',
+  subsets: ['latin'],
+  weight: '600',
 });
 
 const commitMono = localFont({
@@ -47,14 +53,15 @@ export default async function RootLayout({ children }: RootLayoutProps) {
   const hdrs = await headers();
   const appConfig = await getAppConfig(hdrs);
   const styles = getStyles(appConfig);
-  const { pageTitle, pageDescription, companyName, logo, logoDark } = appConfig;
+  const { pageTitle, pageDescription, companyName } = appConfig;
 
   return (
     <html
       lang="en"
       suppressHydrationWarning
       className={cn(
-        publicSans.variable,
+        hankenGrotesk.variable,
+        grenzeGotisch.variable,
         commitMono.variable,
         'scroll-smooth font-sans antialiased'
       )}
@@ -64,40 +71,35 @@ export default async function RootLayout({ children }: RootLayoutProps) {
         <title>{pageTitle}</title>
         <meta name="description" content={pageDescription} />
       </head>
-      <body className="overflow-x-hidden">
+      <body className="flex h-svh flex-col">
         <ThemeProvider
           attribute="class"
-          defaultTheme="system"
+          defaultTheme="light"
           enableSystem
           disableTransitionOnChange
         >
-          <header className="fixed top-0 left-0 z-50 hidden w-full flex-row justify-between p-6 md:flex">
-            <a
-              target="_blank"
-              rel="noopener noreferrer"
-              href="https://livekit.io"
-              className="scale-100 transition-transform duration-300 hover:scale-110"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={logo} alt={`${companyName} Logo`} className="block size-6 dark:hidden" />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={logoDark ?? logo}
-                alt={`${companyName} Logo`}
-                className="hidden size-6 dark:block"
-              />
-            </a>
-            <span className="text-foreground font-mono text-xs font-bold tracking-wider uppercase">
-              Built with{' '}
+          <header className="flex items-center justify-between border-b px-6 py-4 lg:px-8">
+            <span className="font-display text-3xl">{companyName}</span>
+            <p className="text-muted-foreground text-right text-xs">
+              Powered by{' '}
+              <a
+                target="_blank"
+                rel="noopener noreferrer"
+                href="https://docs.moss.dev/docs/inference/overview"
+                className="underline-offset-4 hover:underline"
+              >
+                Moss
+              </a>
+              , built with{' '}
               <a
                 target="_blank"
                 rel="noopener noreferrer"
                 href="https://docs.livekit.io/agents"
-                className="underline underline-offset-4"
+                className="underline-offset-4 hover:underline"
               >
                 LiveKit Agents
               </a>
-            </span>
+            </p>
           </header>
 
           {children}
