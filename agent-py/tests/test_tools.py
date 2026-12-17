@@ -89,6 +89,18 @@ async def test_check_out_rejects_an_empty_order(assistant) -> None:
         await assistant.check_out(None)
 
 
+async def test_search_shop_info_returns_the_matching_documents(assistant) -> None:
+    moss = Mock(load_index=AsyncMock(), query=AsyncMock())
+    moss.query.return_value.docs = [Mock(text="Contains milk."), Mock(text="Whole.")]
+    assistant._moss = moss
+    await assistant.on_enter()
+
+    result = await assistant.search_shop_info(None, "Does the latte have milk?")
+
+    assert result == "Contains milk.\nWhole."
+    moss.load_index.assert_awaited_once_with(agent.SHOP_INFO_INDEX)
+
+
 async def test_web_page_shows_the_order(assistant, monkeypatch) -> None:
     job = Mock()
     job.room.local_participant.set_attributes = AsyncMock()

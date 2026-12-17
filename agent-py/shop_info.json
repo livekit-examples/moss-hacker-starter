@@ -1,0 +1,46 @@
+[
+  {
+    "id": "espresso",
+    "text": "Espresso: a double shot of our house blend. Contains caffeine. Dairy-free, with no milk, nuts, or gluten."
+  },
+  {
+    "id": "latte",
+    "text": "Latte: a double shot of espresso with steamed whole milk. Contains milk. We only have whole milk, so there are no oat, soy, or almond lattes."
+  },
+  {
+    "id": "cappuccino",
+    "text": "Cappuccino: a double shot of espresso with equal parts steamed whole milk and milk foam. Contains milk. Stronger and less milky than a latte."
+  },
+  {
+    "id": "cold-brew",
+    "text": "Cold brew: house blend steeped in cold water for eighteen hours and served over ice. It has the most caffeine on the menu. Dairy-free, with no milk, nuts, or gluten."
+  },
+  {
+    "id": "tea",
+    "text": "Tea: a caffeine-free herbal tea made with chamomile, lemongrass, and mint. Dairy-free, with no milk, nuts, or gluten."
+  },
+  {
+    "id": "croissant",
+    "text": "Croissant: baked here every morning with butter. Contains wheat, milk, and eggs. There are no nuts in the recipe, but it is made in a kitchen that also uses almonds, so we can't promise it is nut-free."
+  },
+  {
+    "id": "dietary",
+    "text": "Dietary and allergy summary. Dairy-free and vegan: espresso, cold brew, and tea. Contains dairy: latte, cappuccino, and croissant. Gluten-free: everything except the croissant. Nuts: no item has nuts in the recipe, but croissants are made in a kitchen that uses almonds."
+  },
+  {
+    "id": "beans",
+    "text": "Coffee beans: our house blend is half Colombian and half Ethiopian, roasted medium. It tastes of chocolate and orange. The beans are roasted in town every Tuesday."
+  },
+  {
+    "id": "hours",
+    "text": "Opening hours: seven in the morning to six in the evening Monday to Friday, and eight to four on Saturday and Sunday. The kitchen stops baking at noon."
+  },
+  {
+    "id": "refunds",
+    "text": "Refunds and remakes: if something isn't right, bring it back to the counter the same day and we will remake it or refund it."
+  },
+  {
+    "id": "wifi",
+    "text": "Wifi and seating: wifi is free and the password is on your receipt. There are twelve seats inside and a patio where dogs are welcome."
+  }
+]
