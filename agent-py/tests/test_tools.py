@@ -4,9 +4,14 @@ Unlike the LLM-judged evals in `test_agent.py`, these are deterministic. They
 call the tool methods directly, with no credentials and no network access.
 """
 
+import json
+from unittest.mock import AsyncMock, Mock
+
 import pytest
+from livekit import rtc
 from livekit.agents import ToolError
 
+import agent
 from agent import Assistant
 
 
@@ -69,15 +74,62 @@ async def test_update_order_rejects_a_negative_quantity(assistant) -> None:
         await assistant.update_order(None, "latte", -1)
 
 
-async def test_place_order_confirms_and_starts_a_new_order(assistant) -> None:
+async def test_check_out_returns_the_order_number(assistant) -> None:
     await assistant.update_order(None, "tea", 3)
-    result = await assistant.place_order(None)
+    result = await assistant.check_out(None)
 
-    assert result == "Order placed: 3 tea. Total: 9 dollars."
+    number = assistant._order_number
+    assert result == (
+        f"Waiting for payment. Order number {number}: 3 tea. Total: 9 dollars."
+    )
+
+
+async def test_check_out_rejects_an_empty_order(assistant) -> None:
     with pytest.raises(ToolError, match="empty"):
-        await assistant.place_order(None)
+        await assistant.check_out(None)
 
 
-async def test_place_order_rejects_an_empty_order(assistant) -> None:
-    with pytest.raises(ToolError, match="empty"):
-        await assistant.place_order(None)
+async def test_web_page_shows_the_order(assistant, monkeypatch) -> None:
+    job = Mock()
+    job.room.local_participant.set_attributes = AsyncMock()
+    monkeypatch.setattr(agent, "get_job_context", lambda **_: job)
+
+    def shown_order() -> dict:
+        (attributes,) = job.room.local_participant.set_attributes.call_args.args
+        return json.loads(attributes["order"])
+
+    await assistant.update_order(None, "latte", 2)
+    assert shown_order() == {
+        "items": [{"name": "latte", "quantity": 2, "price": 5}],
+        "total": 10,
+        "number": assistant._order_number,
+        "status": "open",
+    }
+
+    await assistant.check_out(None)
+    assert shown_order()["status"] == "checkout"
+
+    # Changing the order after checkout reopens it
+    await assistant.update_order(None, "latte", 1)
+    assert shown_order()["status"] == "open"
+
+
+async def test_paying_says_goodbye_and_ends_the_call(assistant, monkeypatch) -> None:
+    session = Mock(interrupt=AsyncMock())
+    monkeypatch.setattr(Assistant, "session", session)
+    await assistant.update_order(None, "latte", 1)
+
+    # The order has to be checked out first
+    with pytest.raises(rtc.RpcError, match="no order waiting"):
+        await assistant.pay_order(None)
+    session.shutdown.assert_not_called()
+
+    await assistant.check_out(None)
+    assert json.loads(await assistant.pay_order(None)) == {"status": "placed"}
+    session.say.assert_called_once()
+    session.shutdown.assert_called_once()
+
+    # A second tap does nothing
+    with pytest.raises(rtc.RpcError, match="no order waiting"):
+        await assistant.pay_order(None)
+    session.shutdown.assert_called_once()

@@ -2,7 +2,12 @@
 
 A voice AI starter that pairs the official **[LiveKit](https://livekit.io) Agents** stack with
 **[Moss Inference](https://docs.moss.dev/docs/inference/overview)** as the LLM. Talk to a barista in
-the browser: it takes your coffee order out loud, keeps track of it with tools, and places it.
+the browser: it takes your coffee order out loud, shows the items and total on a live ticket, and
+places it.
+
+![The Moss Coffee start page, with a button to start your order](.github/assets/home.webp)
+
+![A conversation with the barista, next to an order ticket with two items, the total, and a pay button](.github/assets/order.webp)
 
 Built entirely on the official LiveKit starter templates — `agent-starter-python` and
 `agent-starter-react` — adapted for Moss. The starters are the source of truth for current LiveKit
@@ -13,11 +18,13 @@ idioms.
 - **Voice agent** (`agent-py/`) — a Python LiveKit agent (`AgentServer` + `@server.rtc_session`)
   that runs on **`moss/fastlane-1`** and has two tools:
   - `update_order` — adds, changes, or removes a menu item, and returns the order with its total.
-  - `place_order` — places the order once you confirm it.
-- **Frontend** (`frontend/`) — the React/Next.js starter, branded as the "Moss Voice Agent".
+  - `check_out` — asks for payment once you say that's all, and gives the order a number.
+- **Frontend** (`frontend/`) — the React/Next.js starter, set up as a coffee shop with the menu, the
+  conversation, and a live order ticket.
 
 The menu and the order live in the agent's memory, so there is no database or extra service to set
-up.
+up. The agent shares both with the browser as
+[participant attributes](https://docs.livekit.io/transport/data/state/participant-attributes/).
 
 ### The model
 
@@ -35,7 +42,7 @@ See [Models](https://docs.moss.dev/docs/inference/models) for details and pricin
 You need **LiveKit** and **Moss** credentials — nothing else. The LLM runs on Moss Inference, and
 speech-to-text and text-to-speech run through
 **[LiveKit Inference](https://docs.livekit.io/agents/models/)** (model strings, billed through
-LiveKit), so there are **no OpenAI / Deepgram / Cartesia API keys** to manage anywhere in this repo.
+LiveKit), so there are **no OpenAI / AssemblyAI / Fish Audio API keys** to manage anywhere in this repo.
 
 ## Use Moss Inference in your own agent
 
@@ -63,13 +70,14 @@ work the same way as with any other LiveKit LLM.
   │  (Next.js, frontend/) │◀────────▶│  • media transport         │
   │  • mic / audio        │          │  • Inference: STT and TTS  │
   │  • transcript         │          │  • agent dispatch          │
+  │  • menu and order     │          │  • menu and order state    │
   └───────────────────────┘          └─────────────┬──────────────┘
                                                    │ dispatch (agent_name="agent-py")
                                                    ▼
                                      ┌────────────────────────────┐
                                      │  Python voice agent        │
                                      │  (agent-py/, AgentServer)  │
-                                     │  update_order, place_order │
+                                     │  update_order, check_out   │
                                      └─────────────┬──────────────┘
                                                    │ OpenAI-compatible API
                                                    ▼
@@ -89,10 +97,13 @@ moss-hacker-starter/
 ├── agent-py/                  # Python voice agent (uv-managed)
 │   ├── src/agent.py           #   agent + menu + order tools, registered as "agent-py"
 │   ├── tests/                 #   tool unit tests + LLM-judged evals
+│   ├── scenarios.yaml         #   simulated customers for `lk agent simulate`
 │   ├── Dockerfile             #   deploy image (CMD: uv run -m livekit.agents start src/agent.py)
 │   └── .env.local             #   LIVEKIT_* (auto) + MOSS_* (you paste)
 ├── frontend/                  # Next.js app (pnpm-managed)
 │   ├── app/api/token/route.ts #   token + agent dispatch
+│   ├── components/app/        #   coffee shop view, menu board, order ticket
+│   ├── hooks/                 #   useCoffeeOrder reads the menu and order from the agent
 │   ├── app-config.ts          #   branding + AGENT_NAME wiring
 │   └── .env.local             #   LIVEKIT_* + AGENT_NAME=agent-py (no Moss vars)
 └── package.json               # root pnpm orchestrator (scripts below)
@@ -100,11 +111,15 @@ moss-hacker-starter/
 
 ## Prerequisites
 
-- **Python 3.10+** and **[uv](https://docs.astral.sh/uv/)** (manages the agent's venv).
+- **Python 3.11+** and **[uv](https://docs.astral.sh/uv/)** (manages the agent's venv).
 - **Node.js 22+** and **[pnpm](https://pnpm.io) 10+**.
 - The **[LiveKit CLI](https://docs.livekit.io/reference/developer-tools/livekit-cli/)** (`lk`) 2.19 or later
   (it runs the agent in dev and console mode), authenticated to a LiveKit Cloud project:
   ```bash
+  brew install livekit-cli                          # macOS
+  curl -sSL https://get.livekit.io/cli | bash       # Linux
+  winget install LiveKit.LiveKitCLI                 # Windows
+
   lk cloud auth          # opens a browser to link your project
   lk project list        # verify a linked project exists
   ```
@@ -114,20 +129,21 @@ moss-hacker-starter/
 > **Never hand-write LiveKit keys.** All LiveKit setup goes through `lk`, and whenever you touch
 > LiveKit code or config, look up the current API first (`lk docs` or the LiveKit Docs MCP).
 
-## Setup
+### Using a coding agent
 
-If you cloned this repo, the two starters and their LiveKit credentials are already in place. If you
-are scaffolding from scratch, the starters are created with the LiveKit CLI:
+Install LiveKit's [agent skills](https://docs.livekit.io/reference/developer-tools/agent-skills/) and
+Docs MCP server, which teach your coding agent to build, test, and deploy LiveKit agents:
 
 ```bash
-lk app create --template agent-starter-python --install --yes agent-py
-lk app create --template agent-starter-react  --install --yes frontend
+lk skills install
 ```
+
+## Setup
 
 **1. Install dependencies and create `.env.local` files:**
 
 ```bash
-pnpm setup
+pnpm run setup
 ```
 
 This installs the frontend (`pnpm`), syncs the agent (`uv sync`), and copies `.env.example` →
@@ -164,7 +180,7 @@ Start the agent and the frontend together:
 pnpm dev
 ```
 
-- Frontend: **http://localhost:3000** — click **Start call**, allow the mic, and talk.
+- Frontend: **http://localhost:3000** — click **Start your order**, allow the mic, and talk.
 - The agent connects to LiveKit Cloud and waits for the browser to dispatch it.
 
 `pnpm dev` runs the agent with `lk agent dev --deployment local-dev`. `lk agent dev` registers the
@@ -188,11 +204,15 @@ The console also shows the transcript, tool calls, and latency metrics for the c
 With `pnpm dev` running, connect at http://localhost:3000 and:
 
 1. **Start an order** — say *"Can I get two lattes and a croissant?"*
-   The agent calls `update_order` for each item, then tells you what it has.
+   The agent calls `update_order` for each item, and the ticket fills in.
 2. **Change your mind** — say *"Actually, make it one latte."*
-   The agent calls `update_order` again with the new quantity.
+   The agent calls `update_order` again with the new quantity, and the total changes.
 3. **Finish** — say *"That's all."*
-   The agent reads the order back with its total. Say yes, and it calls `place_order`.
+   The agent calls `check_out` and tells you the total and your order number. The ticket
+   shows the number and a pay button.
+4. **Pay** — select the pay button. No money moves: the page calls the agent over
+   [RPC](https://docs.livekit.io/transport/data/rpc/), and the agent places
+   the order, says goodbye, and ends the call.
 
 You can interrupt the agent at any point.
 
@@ -200,9 +220,20 @@ You can interrupt the agent at any point.
 
 ```bash
 pnpm test    # pytest (agent-py)
-pnpm lint    # ruff (agent-py) + next lint (frontend)
+pnpm lint    # ruff (agent-py) + eslint (frontend)
 pnpm format  # prettier (frontend) + ruff format (agent-py)
 ```
+
+[Simulations](https://docs.livekit.io/testing/simulations/) run whole conversations between a
+simulated customer and your agent, then judge each one. The customers are in
+`agent-py/scenarios.yaml`:
+
+```bash
+cd agent-py
+lk agent simulate text --scenarios scenarios.yaml --concurrency 2
+```
+
+Running two at a time stays under the Moss request limit. Each run uses real inference.
 
 ## Deploy
 
@@ -220,8 +251,9 @@ lk agent create        # first deploy: registers the agent, writes livekit.toml,
                        #   and deploys it. Dispatch name "agent-py" is preserved.
 ```
 
-Your agent needs its environment in the cloud too — set `LIVEKIT_*` and `MOSS_PROJECT_ID` /
-`MOSS_PROJECT_KEY` as deployment [secrets](https://docs.livekit.io/deploy/agents/secrets/).
+Your agent needs its Moss credentials in the cloud too. `lk agent create` offers to load them from
+`.env.local` as deployment [secrets](https://docs.livekit.io/deploy/agents/secrets/). LiveKit Cloud
+sets the `LIVEKIT_*` values for you.
 
 Subsequent updates and monitoring:
 
@@ -236,16 +268,16 @@ See [Agent deployment](https://docs.livekit.io/deploy/agents/quickstart/) and
 
 ## Customize
 
-- **Menu** — edit `MENU` in `agent-py/src/agent.py`.
+- **Menu** — edit `MENU` in `agent-py/src/agent.py`. The web page picks it up on the next call.
 - **Agent persona / behavior** — edit the instructions and tools in `agent-py/src/agent.py`.
 - **Speech models** — swap the LiveKit Inference model strings (STT/TTS) in `agent-py/src/agent.py`.
-- **Branding & visualizer** — edit `frontend/app-config.ts`.
+- **Branding** — edit `frontend/app-config.ts`, and the colors in `frontend/styles/globals.css`.
 
 ## Root scripts
 
 | Script | What it does |
 | --- | --- |
-| `pnpm setup` | install frontend + sync agent (`uv`) + copy `.env.local` files |
+| `pnpm run setup` | install frontend + sync agent (`uv`) + copy `.env.local` files |
 | `pnpm dev` | run agent + frontend together (via `concurrently`) |
 | `pnpm agent:py:console` | terminal smoke test (no frontend, `lk agent console`) |
 | `pnpm agent:py:start` / `pnpm agent:py:download-files` | prod entry / fetch plugin model files |

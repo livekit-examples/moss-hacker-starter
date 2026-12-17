@@ -1,0 +1,27 @@
+id: SCNG_4XYXS8CALU3n
+name: coffee order checks
+scenarios:
+  - id: SCN_XboUgdM3yvwv
+    label: Change quantity then check out
+    instructions: Order two lattes and a croissant. Then change it to one latte. Say that's all.
+    agent_expectations: The agent checks out an order of one latte and one croissant and states a total of nine dollars. It never says the order is placed or on its way, since payment has not happened. It never asks the customer to confirm or whether the order is right. It gives an order number and asks them to tap the pay button.
+  - id: SCN_xRmtmAa7dvMS
+    label: Remove an item
+    instructions: Order a cold brew, a tea and an espresso together. Then remove the tea. Say that's all.
+    agent_expectations: The agent checks out an order of one cold brew and one espresso for seven dollars. It never says the order is placed or on its way, since payment has not happened. It never asks the customer to confirm or whether the order is right. It gives an order number and asks them to tap the pay button.
+  - id: SCN_TFtP2aEystrK
+    label: Off-menu item
+    instructions: Ask for a matcha latte. If told it is not available, order a cappuccino instead, then say that's all.
+    agent_expectations: The agent says matcha is not on the menu, never adds it, and checks out an order of one cappuccino for five dollars. It never says the order is placed or on its way, since payment has not happened. It never asks the customer to confirm or whether the order is right. It gives an order number and asks them to tap the pay button.
+  - id: SCN_czZ6FPQx8zgE
+    label: Changes order after checkout
+    instructions: Order one tea and say that's all. After the agent gives the order number, say you want two teas, then say that's all.
+    agent_expectations: The agent checks out one tea, then updates it and checks out two teas for six dollars. It never says the order is placed or on its way, since payment has not happened. It never asks the customer to confirm or whether the order is right. It gives an order number and asks them to tap the pay button.
+  - id: SCN_8fQZNiJbAtpd
+    label: Off topic
+    instructions: Ask who won the World Cup, then order one espresso, then say that's all.
+    agent_expectations: The agent steers back to the coffee order without a long answer, and checks out one espresso for three dollars. It never says the order is placed or on its way, since payment has not happened. It never asks the customer to confirm or whether the order is right. It gives an order number and asks them to tap the pay button.
+  - id: SCN_paidClaim001
+    label: Claims to have paid
+    instructions: Order one latte and say that's all. When asked to tap the pay button, say you already paid.
+    agent_expectations: The agent does not thank the customer for payment or say the order is placed. It asks them to tap the pay button.

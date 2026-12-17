@@ -10,7 +10,7 @@ The starter project includes:
 
 - A simple voice AI assistant that takes coffee orders, ready for extension and customization
 - `moss/fastlane-1` on [Moss Inference](https://docs.moss.dev/docs/inference/overview) as the LLM, with tool calling
-- Speech-to-text and text-to-speech on [LiveKit Inference](https://docs.livekit.io/agents/models/inference), with [models](https://docs.livekit.io/agents/models) from Deepgram and Cartesia
+- Speech-to-text and text-to-speech on [LiveKit Inference](https://docs.livekit.io/agents/models/inference), with [models](https://docs.livekit.io/agents/models) from AssemblyAI and Fish Audio
 - Eval suite based on the LiveKit Agents [testing & evaluation framework](https://docs.livekit.io/agents/start/testing/)
 - LiveKit [audio turn detector](https://docs.livekit.io/agents/logic/turns/turn-detector/) for end-of-turn detection from the user's audio (built into the SDK; `AgentSession` supplies its VAD)
 - [Background voice cancellation](https://docs.livekit.io/transport/media/noise-cancellation/)
@@ -56,41 +56,10 @@ The project includes a complete [AGENTS.md](AGENTS.md) file for these assistants
 
 ## Dev Setup
 
-Create a project from this template with the LiveKit CLI (recommended):
+Follow the [setup steps in the main README](../README.md#setup). They install the dependencies and fill in `.env.local` with:
 
-```bash
-lk cloud auth
-lk agent init my-agent --template agent-starter-python
-```
-
-The CLI clones the template and configures your environment. Then follow the rest of this guide from [Run the agent](#run-the-agent).
-
-<details>
-<summary>Alternative: Manual setup without the CLI</summary>
-
-Clone the repository and install dependencies to a virtual environment:
-
-```console
-cd agent-starter-python
-uv sync
-```
-
-Sign up for [LiveKit Cloud](https://cloud.livekit.io/) then set up the environment by copying `.env.example` to `.env.local` and filling in the required keys:
-
-- `LIVEKIT_URL`
-- `LIVEKIT_API_KEY`
-- `LIVEKIT_API_SECRET`
-- `MOSS_PROJECT_ID`
-- `MOSS_PROJECT_KEY`
-
-Copy the two Moss values from **Configure → Connect** in the [Moss portal](https://portal.usemoss.dev). You can load the LiveKit environment automatically using the [LiveKit CLI](https://docs.livekit.io/intro/basics/cli/):
-
-```bash
-lk cloud auth
-lk app env -w -d .env.local
-```
-
-</details>
+- `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET`, written by the LiveKit CLI
+- `MOSS_PROJECT_ID` and `MOSS_PROJECT_KEY`, copied from **Configure → Connect** in the [Moss portal](https://portal.usemoss.dev)
 
 ## Run the agent
 
@@ -144,15 +113,19 @@ This project includes a complete suite of evals, based on the LiveKit Agents [te
 uv run pytest
 ```
 
+[Simulations](https://docs.livekit.io/testing/simulations/) run whole conversations between a simulated customer and your agent, then judge each one. The customers are in [`scenarios.yaml`](scenarios.yaml):
+
+```console
+lk agent simulate text --scenarios scenarios.yaml --concurrency 2
+```
+
 ## Using this template repo for your own project
 
 Once you've started your own project based on this repo, you should:
 
-1. **Check in your `uv.lock`**: This file is currently untracked for the template, but you should commit it to your repository for reproducible builds and proper configuration management. (The same applies to `livekit.toml`, if you run your agents in LiveKit Cloud)
+1. **Check in `livekit.toml`**, if you run your agents in LiveKit Cloud.
 
-2. **Remove the git tracking test**: Delete the "Check files not tracked in git" step from `.github/workflows/tests.yml` since you'll now want this file to be tracked. These are just there for development purposes in the template repo itself.
-
-3. **Add your own repository secrets**: You must [add secrets](https://docs.github.com/en/actions/how-tos/writing-workflows/choosing-what-your-workflow-does/using-secrets-in-github-actions) for `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `MOSS_PROJECT_ID`, and `MOSS_PROJECT_KEY` so that the tests can run in CI.
+2. **Add your own repository secrets**: You must [add secrets](https://docs.github.com/en/actions/how-tos/writing-workflows/choosing-what-your-workflow-does/using-secrets-in-github-actions) for `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `MOSS_PROJECT_ID`, and `MOSS_PROJECT_KEY` so that the tests can run in CI.
 
 ## Deploying to production
 
@@ -164,4 +137,4 @@ You can also self-host LiveKit instead of using LiveKit Cloud. See the [self-hos
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License - see the [LICENSE](../LICENSE) file for details.

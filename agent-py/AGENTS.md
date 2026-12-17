@@ -23,7 +23,7 @@ The API key is `MOSS_PROJECT_ID` and `MOSS_PROJECT_KEY` joined by a colon (see `
 The `Assistant` takes orders at a coffee counter. `MENU` holds the items and their prices in dollars, and is the only place to edit them: the instructions and the tools both read it. The order lives in memory on the agent. Two `@function_tool()` methods change it:
 
 - **`update_order(item, quantity)`** sets the full quantity of one menu item, where 0 removes it. It returns the whole order and its total.
-- **`place_order()`** places the order and starts an empty one.
+- **`check_out()`** asks for payment and returns the order number. The web page's pay button then calls `pay_order()` over RPC, which places the order, says goodbye, and ends the call.
 
 Both raise `ToolError` on input they can't accept, so the LLM can correct itself or ask the user. When you change a tool's behavior, follow the TDD guidance below and update `tests/test_tools.py`, which runs without credentials or network access.
 

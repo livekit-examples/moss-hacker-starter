@@ -1,8 +1,9 @@
-import { ReactNode, useEffect } from 'react';
+import { ReactNode, useEffect, useRef } from 'react';
 import { toast as sonnerToast } from 'sonner';
 import { useAgent, useSessionContext } from '@livekit/components-react';
 import { WarningIcon } from '@phosphor-icons/react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { useCoffeeOrder } from '@/hooks/useCoffeeOrder';
 
 interface ToastProps {
   title: ReactNode;
@@ -26,10 +27,27 @@ function toastAlert(toast: ToastProps) {
 
 export function useAgentErrors() {
   const agent = useAgent();
+  const { order } = useCoffeeOrder();
   const { isConnected, end } = useSessionContext();
+
+  // The agent hangs up once the order is placed, so its leaving then is not an error.
+  // Remember that here, because the order disappears along with the agent.
+  const isOrderPlaced = useRef(false);
+  useEffect(() => {
+    if (!isConnected) {
+      isOrderPlaced.current = false;
+    } else if (order.status === 'placed') {
+      isOrderPlaced.current = true;
+    }
+  }, [isConnected, order.status]);
 
   useEffect(() => {
     if (isConnected && agent.state === 'failed') {
+      if (isOrderPlaced.current) {
+        end();
+        return;
+      }
+
       const reasons = agent.failureReasons;
 
       toastAlert({
