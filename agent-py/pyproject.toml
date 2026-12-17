@@ -11,6 +11,7 @@ requires-python = ">=3.11, <3.16"
 dependencies = [
     "livekit-agents[openai]~=1.9",
     "livekit-plugins-ai-coustics~=0.3",
+    "moss~=1.30",
     "python-dotenv",
 ]
 

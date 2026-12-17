@@ -25,7 +25,11 @@ The `Assistant` takes orders at a coffee counter. `MENU` holds the items and the
 - **`update_order(item, quantity)`** sets the full quantity of one menu item, where 0 removes it. It returns the whole order and its total.
 - **`check_out()`** asks for payment and returns the order number. The web page's pay button then calls `pay_order()` over RPC, which places the order, says goodbye, and ends the call.
 
-Both raise `ToolError` on input they can't accept, so the LLM can correct itself or ask the user. When you change a tool's behavior, follow the TDD guidance below and update `tests/test_tools.py`, which runs without credentials or network access.
+Both raise `ToolError` on input they can't accept, so the LLM can correct itself or ask the user.
+
+**`search_shop_info(question)`** searches the `coffee-shop` Moss index for everything that isn't in `MENU`, such as ingredients, allergens, and hours. The agent calls it only when a question needs it, so automatic retrieval is off (`X-Moss-Retrieve: off`). `on_enter` loads the index in the background. The documents are in `shop_info.json`; run `pnpm moss:index` from the repo root after editing them.
+
+When you change a tool's behavior, follow the TDD guidance below and update `tests/test_tools.py`, which runs without credentials or network access.
 
 ## LiveKit Documentation
 

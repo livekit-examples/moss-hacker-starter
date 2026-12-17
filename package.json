@@ -13,6 +13,8 @@
     "dev:frontend": "pnpm --dir frontend dev",
     "dev:agent-py": "cd agent-py && lk agent dev --deployment local-dev",
 
+    "moss:index": "uv --directory agent-py run src/create_index.py",
+
     "agent:py:console": "cd agent-py && lk agent console",
     "agent:py:start": "uv --directory agent-py run -m livekit.agents start src/agent.py",
     "agent:py:download-files": "uv --directory agent-py run -m livekit.agents download-files",

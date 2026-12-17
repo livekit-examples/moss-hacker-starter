@@ -18,6 +18,7 @@ source = { editable = "." }
 dependencies = [
     { name = "livekit-agents", extra = ["openai"] },
     { name = "livekit-plugins-ai-coustics" },
+    { name = "moss" },
     { name = "python-dotenv" },
 ]
 
@@ -32,6 +33,7 @@ dev = [
 requires-dist = [
     { name = "livekit-agents", extras = ["openai"], specifier = "~=1.9" },
     { name = "livekit-plugins-ai-coustics", specifier = "~=0.3" },
+    { name = "moss", specifier = "~=1.30" },
     { name = "python-dotenv" },
 ]
 
@@ -811,6 +813,19 @@ wheels = [
 ]
 
 [[package]]
+name = "httpcore"
+version = "1.0.9"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "certifi" },
+    { name = "h11" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/06/94/82699a10bca87a5556c9c59b5963f2d039dbd239f25bc2a63907a05a14cb/httpcore-1.0.9.tar.gz", hash = "sha256:6e34463af53fd2ab5d807f399a9b45ea31c3dfa2276f15a2c3f00afff6e176e8", size = 85484, upload-time = "2025-04-24T22:06:22.219Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/7e/f5/f66802a942d491edb555dd61e3a9961140fd64c90bce1eafd741609d334d/httpcore-1.0.9-py3-none-any.whl", hash = "sha256:2d400746a40668fc9dec9810239072b40b4484b640a8c38fd654a024c7a1bf55", size = 78784, upload-time = "2025-04-24T22:06:20.566Z" },
+]
+
+[[package]]
 name = "httpcore2"
 version = "2.18.1"
 source = { registry = "https://pypi.org/simple" }
@@ -821,6 +836,21 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/5b/0a/1876043c01e3b70e99f7191e7ee27d7814ce78c53bbd45192fe49b4b1f1d/httpcore2-2.18.1.tar.gz", hash = "sha256:102fedc5041ea203b7776445c5a3a41566d8225b030a4bb33cd9c7486645cd5e", size = 72736, upload-time = "2026-12-07T12:51:55.224Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/3a/99/f09b0debe5548a1c72bda118309d664b281d463670d7afc54094e21784ab/httpcore2-2.18.1-py3-none-any.whl", hash = "sha256:7efa2a2bb6ee1c499859276252e65083b7ac434f9781a96c9a6d7178b9eec252", size = 87299, upload-time = "2026-12-07T12:51:52.188Z" },
+]
+
+[[package]]
+name = "httpx"
+version = "0.29.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "anyio" },
+    { name = "certifi" },
+    { name = "httpcore" },
+    { name = "idna" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/9a/d5/b4d2c4d397b7c0222635cd069098f232fb5cba31f6749e77b339e263b52c/httpx-0.29.0.tar.gz", hash = "sha256:700928ee6c1f4213795e67c47eba8f8553639069fea89199f71d654e38edc593", size = 141642, upload-time = "2026-11-26T15:58:37.028Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/82/c6/dddba524648da23345e446e6413530474e19e44122dba752d34ae7c4ae57/httpx-0.29.0-py3-none-any.whl", hash = "sha256:6734dcf742ced6e8018e45d3f9f7728975b6b3e1085a24f3e2c056069d858bd1", size = 73532, upload-time = "2026-11-26T15:58:35.703Z" },
 ]
 
 [[package]]
@@ -856,6 +886,17 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/f4/93/83426e4c44739bb1a111a50d9bbb4a6153da9626b0a662a5abf646d95a02/idna-3.22.tar.gz", hash = "sha256:136575f565152762663bf6bd8c7f11b78fc2e31c9b7bc2305c5a7bc61b7788ed", size = 227462, upload-time = "2026-12-10T23:00:32.737Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/30/a7/caf58945e4b58d65a2e1600a58874c054186ed409c4ea39de423a0862dcb/idna-3.22-py3-none-any.whl", hash = "sha256:31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4", size = 70668, upload-time = "2026-12-10T23:00:31.536Z" },
+]
+
+[[package]]
+name = "inferedge-moss-core"
+version = "0.41.0"
+source = { registry = "https://pypi.org/simple" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/09/96/3853b9a854e216565c35e9a2b6a1f13ca7ad5c45d04661269544f23aedde/inferedge_moss_core-0.41.0-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:a5727991b839fa5f54e6d19c3d7b1bf5a0f4bc7cbef78dfa8869aa52fc15e40a", size = 4803513, upload-time = "2026-12-17T06:04:56.415Z" },
+    { url = "https://files.pythonhosted.org/packages/a1/69/5db7ed6ec9051be90056d9b52bd42b5cf32b4f0fa304a24ba192e8fed74f/inferedge_moss_core-0.41.0-cp310-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:2404ea6d28ea2bc625db2bdb1885a278a46424939559609002b09ee1edd2884d", size = 5646822, upload-time = "2026-12-17T06:04:58.164Z" },
+    { url = "https://files.pythonhosted.org/packages/0d/4b/719930b851aa848ef889c53f21d1b59e6aada9231c39ccbebd411467e5b9/inferedge_moss_core-0.41.0-cp310-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:fbfbf489db3f70b1a19624b3155aa26066275b2c68f052777b7f491878022826", size = 5855668, upload-time = "2026-12-17T06:04:59.764Z" },
+    { url = "https://files.pythonhosted.org/packages/3f/b8/237032e1279f6d45131db8868d6e74ac6b3aff636d713dc8bee57f175265/inferedge_moss_core-0.41.0-cp310-abi3-win_amd64.whl", hash = "sha256:658058512f2a78a8c1d8b5fc97ba53cb09ff9105fe5cb69dd7fa517cae9e412f", size = 6345897, upload-time = "2026-12-17T06:05:01.613Z" },
 ]
 
 [[package]]
@@ -1167,16 +1208,16 @@ wheels = [
 
 [[package]]
 name = "livekit-plugins-openai"
-version = "1.9.2"
+version = "1.9.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "httpx2" },
     { name = "livekit-agents", extra = ["codecs", "images"] },
     { name = "openai" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/4d/62/ff1c833e2233ee3c5674c9a58f7a3959a26543ed9295ae67df2bb041ce8c/livekit_plugins_openai-1.9.2.tar.gz", hash = "sha256:d7426fb223c3bf491df911b3e5eded02cf8916fa48bb4f005271d77c56f2e8aa", size = 42735, upload-time = "2026-12-10T19:20:29.4Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/29/a3/c1d328a5b3fbd364b2d29eaf8fb52e9610719f916fffd11f28b396b966e9/livekit_plugins_openai-1.9.3.tar.gz", hash = "sha256:c836c69588ca194febc736f31b6756eafd77d7c594225a36e7a408b624381dd4", size = 42730, upload-time = "2026-12-14T22:02:10.952Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/79/48/1f6b9b0f7e3e53e23902e6daa142cc539bae4f240df203873e8a44c2a1ae/livekit_plugins_openai-1.9.2-py3-none-any.whl", hash = "sha256:4e88a2bb1bf598e52282033f24d51a775e9349b83fd574ec532551b193daa1d6", size = 50442, upload-time = "2026-12-10T19:20:28.122Z" },
+    { url = "https://files.pythonhosted.org/packages/76/c2/262924a644fd0621656373e9b02d933d41b0d040bbe90ba893b8c5c33475/livekit_plugins_openai-1.9.3-py3-none-any.whl", hash = "sha256:cff947347b854c5e4b0878eaaee8192d7f08991e7f878caacad7f814af1fa383", size = 50443, upload-time = "2026-12-14T22:02:09.024Z" },
 ]
 
 [[package]]
@@ -1211,6 +1252,22 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/d6/54/cfe61301667036ec958cb99bd3efefba235e65cdeb9c84d24a8293ba1d90/mdurl-0.1.2.tar.gz", hash = "sha256:bb413d29f5eea38f31dd4754dd7377d4465116fb207585f97bf925588687c1ba", size = 8729, upload-time = "2022-08-14T12:40:10.846Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/b3/38/89ba8ad64ae25be8de66a6d463314cf1eb366222074cfda9ee839c56a4b4/mdurl-0.1.2-py3-none-any.whl", hash = "sha256:84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8", size = 9979, upload-time = "2022-08-14T12:40:09.779Z" },
+]
+
+[[package]]
+name = "moss"
+version = "1.30.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "anyio" },
+    { name = "h11" },
+    { name = "httpx" },
+    { name = "inferedge-moss-core" },
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/cd/6b/41b1fd40416b727ed904a6f648ca8920f45f59e66ad98561bf8f897e27c6/moss-1.30.0.tar.gz", hash = "sha256:e6330adcf16b51fb95cea66aea8cd61db4a62ae836a4ccf52aa641a8b3c27d98", size = 94223, upload-time = "2026-12-17T06:06:53.402Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e8/d8/5bfd4ef029f8712ad7950e1df464052cc627762e0a3f76eb0bbf516fe0c7/moss-1.30.0-py3-none-any.whl", hash = "sha256:1b180fd1fb9d4b85ef4c57f577cd7d64e44adee2711ed735d9c448b25c61f58f", size = 69465, upload-time = "2026-12-17T06:06:52.442Z" },
 ]
 
 [[package]]

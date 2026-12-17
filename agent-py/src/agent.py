@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 import os
@@ -23,6 +24,7 @@ from livekit.agents import (
     room_io,
 )
 from livekit.plugins import ai_coustics, openai
+from moss import MossClient, QueryOptions
 
 logger = logging.getLogger("agent")
 
@@ -39,9 +41,13 @@ MENU = {
     "croissant": 4,
 }
 
+# The Moss index with everything else about the shop: ingredients, allergens,
+# beans, hours, and refunds. Edit shop_info.json, then run `pnpm moss:index`.
+SHOP_INFO_INDEX = "coffee-shop"
+
 
 class Assistant(Agent):
-    """Voice agent that takes coffee orders, with Moss Inference as its LLM."""
+    """Voice agent that takes coffee orders, with Moss as its LLM and its search."""
 
     def __init__(self) -> None:
         project_id = os.environ.get("MOSS_PROJECT_ID")
@@ -61,6 +67,9 @@ class Assistant(Agent):
                 model="moss/fastlane-1",
                 base_url="https://inference.moss.dev/v1",
                 api_key=f"{project_id}:{project_key}",
+                # Don't search on every turn. The agent calls `search_shop_info`
+                # when a customer asks something it needs to look up.
+                extra_headers={"X-Moss-Retrieve": "off"},
             ),
             instructions=textwrap.dedent(
                 f"""\
@@ -92,6 +101,17 @@ class Assistant(Agent):
                 - If the customer wants to chat, answer briefly, then return to the
                   order.
 
+                # Answering questions
+
+                - Call `search_shop_info` when the customer asks about ingredients,
+                  allergens, caffeine, the beans, hours, refunds, or the shop. Don't
+                  call it to take an order or to give a price.
+                - If they want an item made differently, such as with oat milk, look
+                  it up before adding anything to the order.
+                - Answer only from what it returns, and never guess, above all about
+                  allergens. If the answer isn't there, say you're not sure and
+                  suggest asking at the counter.
+
                 # Output rules
 
                 You are speaking via voice, so your output must sound natural in a
@@ -119,6 +139,12 @@ class Assistant(Agent):
         self._order_number = random.randint(100, 999)
         # "open" while ordering, "checkout" while waiting for payment, then "placed".
         self._status: Literal["open", "checkout", "placed"] = "open"
+        self._moss = MossClient(project_id, project_key)
+
+    async def on_enter(self) -> None:
+        # Download the index in the background while the agent says hello. Searches
+        # then run in memory, in a few milliseconds.
+        self._index_loaded = asyncio.create_task(self._moss.load_index(SHOP_INFO_INDEX))
 
     def _total(self) -> int:
         return sum(MENU[item] * count for item, count in self._order.items())
@@ -189,6 +215,21 @@ class Assistant(Agent):
             f"Waiting for payment. Order number {self._order_number}: "
             f"{self._summarize_order()}"
         )
+
+    @function_tool()
+    async def search_shop_info(self, context: RunContext, question: str) -> str:
+        """Look up ingredients, allergens, caffeine, beans, hours, refunds, or the shop.
+
+        Call this only when the customer asks a question about one of these.
+
+        Args:
+            question: What to look up, as a full question that names the item.
+        """
+        await self._index_loaded
+        results = await self._moss.query(
+            SHOP_INFO_INDEX, question, QueryOptions(top_k=5)
+        )
+        return "\n".join(doc.text for doc in results.docs)
 
     async def pay_order(self, data: rtc.RpcInvocationData) -> str:
         """Place the paid order and end the call. The web page's pay button calls this.

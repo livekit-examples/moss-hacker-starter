@@ -10,6 +10,7 @@ The starter project includes:
 
 - A simple voice AI assistant that takes coffee orders, ready for extension and customization
 - `moss/fastlane-1` on [Moss Inference](https://docs.moss.dev/docs/inference/overview) as the LLM, with tool calling
+- A [Moss](https://docs.moss.dev/docs/integrate/retrieval) search tool that the agent calls only when a customer asks about ingredients, allergens, hours, or the shop
 - Speech-to-text and text-to-speech on [LiveKit Inference](https://docs.livekit.io/agents/models/inference), with [models](https://docs.livekit.io/agents/models) from AssemblyAI and Fish Audio
 - Eval suite based on the LiveKit Agents [testing & evaluation framework](https://docs.livekit.io/agents/start/testing/)
 - LiveKit [audio turn detector](https://docs.livekit.io/agents/logic/turns/turn-detector/) for end-of-turn detection from the user's audio (built into the SDK; `AgentSession` supplies its VAD)

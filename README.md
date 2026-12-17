@@ -26,6 +26,13 @@ The menu and the order live in the agent's memory, so there is no database or ex
 up. The agent shares both with the browser as
 [participant attributes](https://docs.livekit.io/transport/data/state/participant-attributes/).
 
+### Search
+
+The menu and prices are in the prompt. Everything else about the shop, such as ingredients,
+allergens, and opening hours, is in a [Moss index](https://docs.moss.dev/docs/integrate/retrieval).
+The agent searches it only when a customer asks a question that needs it, by calling the
+`search_shop_info` tool. Each call downloads the index once, so searches run in the agent's memory.
+
 ### The model
 
 `moss/fastlane-1` is Moss's own low-latency model, built for real-time agents. It supports tool
@@ -47,7 +54,7 @@ LiveKit), so there are **no OpenAI / AssemblyAI / Fish Audio API keys** to manag
 ## Use Moss Inference in your own agent
 
 Moss Inference is an OpenAI-compatible API, so LiveKit's OpenAI plugin connects to it. This is the
-whole integration, from `agent-py/src/agent.py`:
+whole LLM setup, from `agent-py/src/agent.py`:
 
 ```python
 from livekit.plugins import openai
@@ -56,6 +63,7 @@ llm = openai.LLM(
     model="moss/fastlane-1",
     base_url="https://inference.moss.dev/v1",
     api_key=f"{project_id}:{project_key}",
+    extra_headers={"X-Moss-Retrieve": "off"},  # search only when the agent calls its tool
 )
 ```
 
@@ -78,12 +86,15 @@ work the same way as with any other LiveKit LLM.
                                      │  Python voice agent        │
                                      │  (agent-py/, AgentServer)  │
                                      │  update_order, check_out   │
+                                     │  search_shop_info          │
                                      └─────────────┬──────────────┘
                                                    │ OpenAI-compatible API
                                                    ▼
                                      ┌────────────────────────────┐
                                      │  Moss Inference            │
                                      │  • LLM: moss/fastlane-1    │
+                                     │  Moss index                │
+                                     │  • coffee-shop             │
                                      └────────────────────────────┘
 ```
 
@@ -95,7 +106,9 @@ agent to dispatch. Only the agent talks to Moss.
 ```
 moss-hacker-starter/
 ├── agent-py/                  # Python voice agent (uv-managed)
-│   ├── src/agent.py           #   agent + menu + order tools, registered as "agent-py"
+│   ├── src/agent.py           #   agent + menu + tools, registered as "agent-py"
+│   ├── src/create_index.py    #   uploads shop_info.json to Moss
+│   ├── shop_info.json         #   ingredients, allergens, hours, and more
 │   ├── tests/                 #   tool unit tests + LLM-judged evals
 │   ├── scenarios.yaml         #   simulated customers for `lk agent simulate`
 │   ├── Dockerfile             #   deploy image (CMD: uv run -m livekit.agents start src/agent.py)
@@ -171,6 +184,14 @@ MOSS_PROJECT_KEY=your_moss_project_key
 ```
 
 The **frontend needs no Moss variables** — only the agent talks to Moss.
+
+**4. Create the search index** from `agent-py/shop_info.json`:
+
+```bash
+pnpm moss:index
+```
+
+The free plan allows three indexes. If you already have three, delete one in the portal first.
 
 ## Run
 
@@ -269,6 +290,7 @@ See [Agent deployment](https://docs.livekit.io/deploy/agents/quickstart/) and
 ## Customize
 
 - **Menu** — edit `MENU` in `agent-py/src/agent.py`. The web page picks it up on the next call.
+- **Shop info** — edit `agent-py/shop_info.json`, then run `pnpm moss:index`.
 - **Agent persona / behavior** — edit the instructions and tools in `agent-py/src/agent.py`.
 - **Speech models** — swap the LiveKit Inference model strings (STT/TTS) in `agent-py/src/agent.py`.
 - **Branding** — edit `frontend/app-config.ts`, and the colors in `frontend/styles/globals.css`.
@@ -278,6 +300,7 @@ See [Agent deployment](https://docs.livekit.io/deploy/agents/quickstart/) and
 | Script | What it does |
 | --- | --- |
 | `pnpm run setup` | install frontend + sync agent (`uv`) + copy `.env.local` files |
+| `pnpm moss:index` | upload `agent-py/shop_info.json` to Moss as the search index |
 | `pnpm dev` | run agent + frontend together (via `concurrently`) |
 | `pnpm agent:py:console` | terminal smoke test (no frontend, `lk agent console`) |
 | `pnpm agent:py:start` / `pnpm agent:py:download-files` | prod entry / fetch plugin model files |
@@ -290,6 +313,7 @@ See [Agent deployment](https://docs.livekit.io/deploy/agents/quickstart/) and
 - **Quickstart:** https://docs.moss.dev/docs/inference/quickstart
 - **Models:** https://docs.moss.dev/docs/inference/models
 - **Tool calling:** https://docs.moss.dev/docs/inference/tool-calling
+- **Retrieval:** https://docs.moss.dev/docs/integrate/retrieval
 - **Portal (get your project ID + key):** https://portal.usemoss.dev
 - **Free plan:** new organizations get credits for inference at signup, with no payment method
   needed. See [pricing](https://docs.moss.dev/docs/platform/pricing).

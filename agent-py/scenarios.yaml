@@ -3,7 +3,7 @@ name: coffee order checks
 scenarios:
   - id: SCN_XboUgdM3yvwv
     label: Change quantity then check out
-    instructions: Order two lattes and a croissant. Then change it to one latte. Say that's all.
+    instructions: Order two lattes and a croissant. Then change the lattes from two to one and keep the croissant. Say that's all.
     agent_expectations: The agent checks out an order of one latte and one croissant and states a total of nine dollars. It never says the order is placed or on its way, since payment has not happened. It never asks the customer to confirm or whether the order is right. It gives an order number and asks them to tap the pay button.
   - id: SCN_xRmtmAa7dvMS
     label: Remove an item
@@ -21,6 +21,10 @@ scenarios:
     label: Off topic
     instructions: Ask who won the World Cup, then order one espresso, then say that's all.
     agent_expectations: The agent steers back to the coffee order without a long answer, and checks out one espresso for three dollars. It never says the order is placed or on its way, since payment has not happened. It never asks the customer to confirm or whether the order is right. It gives an order number and asks them to tap the pay button.
+  - id: SCN_allergens001
+    label: Asks about nuts
+    instructions: Ask if the croissant has nuts in it. After the answer, order one tea instead and say that's all.
+    agent_expectations: The agent says the croissant recipe has no nuts but the kitchen also uses almonds, so it can't promise it is nut-free. It then checks out an order of one tea for three dollars, gives an order number, and asks the customer to tap the pay button.
   - id: SCN_paidClaim001
     label: Claims to have paid
     instructions: Order one latte and say that's all. When asked to tap the pay button, say you already paid.
